@@ -1,0 +1,45 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.get('role', '') in ['admin', 'super_admin']; }
+    function deliveryDoc(deliveryId) {
+      return firestore.get(/databases/(default)/documents/deliveries/$(deliveryId)).data;
+    }
+    function orderDoc(orderId) {
+      return firestore.get(/databases/(default)/documents/orders/$(orderId)).data;
+    }
+
+    // Private rider KYC: only the rider and trusted administrators can read it.
+    match /rider-kyc/{riderUid}/{filePath=**} {
+      allow read: if signedIn() && (request.auth.uid == riderUid || admin());
+      allow create: if signedIn()
+        && request.auth.uid == riderUid
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+        && request.resource.metadata.ownerUid == riderUid;
+      allow update: if false;
+      allow delete: if signedIn() && (request.auth.uid == riderUid || admin());
+    }
+
+    // Delivery proof is private to the assigned rider, the order's customer and admins.
+    match /delivery-proof/{deliveryId}/{filePath=**} {
+      allow read: if signedIn() && (
+        admin()
+        || deliveryDoc(deliveryId).riderUid == request.auth.uid
+        || orderDoc(deliveryDoc(deliveryId).orderId).customerUid == request.auth.uid
+      );
+      allow create: if signedIn()
+        && deliveryDoc(deliveryId).riderUid == request.auth.uid
+        && deliveryDoc(deliveryId).status == 'picked_up'
+        && request.resource.size > 0
+        && request.resource.size <= 8 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp']
+        && request.resource.metadata.ownerUid == request.auth.uid
+        && request.resource.metadata.deliveryId == deliveryId;
+      allow update: if false;
+      allow delete: if signedIn() && (admin() || (deliveryDoc(deliveryId).riderUid == request.auth.uid && deliveryDoc(deliveryId).status != 'delivered'));
+    }
+  }
+}

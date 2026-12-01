@@ -1,0 +1,11 @@
+# CHOLVO Backend local development template.
+# Copy to backend/.dev.vars and replace placeholders on your machine.
+# NEVER commit backend/.dev.vars or paste real credentials into GitHub.
+
+FIREBASE_PROJECT_ID=your-firebase-project-id
+FIREBASE_STORAGE_BUCKET=your-firebase-storage-bucket
+ALLOWED_ORIGINS=http://localhost:5173
+
+# Store the complete service-account JSON as a single-line secret locally.
+# Do not use a real credential in this example file.
+FIREBASE_SERVICE_ACCOUNT_JSON=REPLACE_WITH_LOCAL_SERVICE_ACCOUNT_JSON

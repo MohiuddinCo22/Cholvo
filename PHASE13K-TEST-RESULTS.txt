@@ -1,0 +1,2000 @@
+
+> test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: customer identity defaults to customer when no privileged role exists
+ok 1 - customer identity defaults to customer when no privileged role exists
+  ---
+  duration_ms: 20.237368
+  type: 'test'
+  ...
+# Subtest: disabled accounts are rejected
+ok 2 - disabled accounts are rejected
+  ---
+  duration_ms: 0.423617
+  type: 'test'
+  ...
+# Subtest: revoked sessions are rejected using validSince
+ok 3 - revoked sessions are rejected using validSince
+  ---
+  duration_ms: 0.5522
+  type: 'test'
+  ...
+# Subtest: admin claim without active membership is denied
+ok 4 - admin claim without active membership is denied
+  ---
+  duration_ms: 0.657509
+  type: 'test'
+  ...
+# Subtest: RBAC helpers require exact roles and permissions
+ok 5 - RBAC helpers require exact roles and permissions
+  ---
+  duration_ms: 0.141333
+  type: 'test'
+  ...
+# Subtest: rider registration and KYC enforce allowlists and private storage paths
+ok 6 - rider registration and KYC enforce allowlists and private storage paths
+  ---
+  duration_ms: 4.712287
+  type: 'test'
+  ...
+# Subtest: only admin can approve submitted rider KYC
+ok 7 - only admin can approve submitted rider KYC
+  ---
+  duration_ms: 0.866233
+  type: 'test'
+  ...
+# Subtest: unapproved rider cannot go online; approved rider can toggle presence
+ok 8 - unapproved rider cannot go online; approved rider can toggle presence
+  ---
+  duration_ms: 0.416977
+  type: 'test'
+  ...
+# Subtest: location requires approved online rider and validates coordinates
+ok 9 - location requires approved online rider and validates coordinates
+  ---
+  duration_ms: 0.646843
+  type: 'test'
+  ...
+# Subtest: dispatch requires merchant scope, accepted order and available rider
+ok 10 - dispatch requires merchant scope, accepted order and available rider
+  ---
+  duration_ms: 1.634408
+  type: 'test'
+  ...
+# Subtest: rider can accept, confirm pickup and complete with private proof path
+ok 11 - rider can accept, confirm pickup and complete with private proof path
+  ---
+  duration_ms: 2.55287
+  type: 'test'
+  ...
+# Subtest: rider cannot act on another rider's assignment
+ok 12 - rider cannot act on another rider's assignment
+  ---
+  duration_ms: 0.233181
+  type: 'test'
+  ...
+# Subtest: customer tracking is order-scoped and does not expose rider identity
+ok 13 - customer tracking is order-scoped and does not expose rider identity
+  ---
+  duration_ms: 0.928827
+  type: 'test'
+  ...
+# Subtest: GPS endpoint enforces a minimum three-second update interval
+ok 14 - GPS endpoint enforces a minimum three-second update interval
+  ---
+  duration_ms: 0.527643
+  type: 'test'
+  ...
+# Subtest: expired rider offer is closed and releases the active assignment lock
+ok 15 - expired rider offer is closed and releases the active assignment lock
+  ---
+  duration_ms: 0.47161
+  type: 'test'
+  ...
+# Subtest: delivery completion rejects unexpected client fields
+ok 16 - delivery completion rejects unexpected client fields
+  ---
+  duration_ms: 0.30583
+  type: 'test'
+  ...
+# Subtest: KYC and delivery proof require verified private Storage metadata
+ok 17 - KYC and delivery proof require verified private Storage metadata
+  ---
+  duration_ms: 0.199701
+  type: 'test'
+  ...
+# Subtest: dispatch atomically expires a stale offer and reuses the rider lock
+ok 18 - dispatch atomically expires a stale offer and reuses the rider lock
+  ---
+  duration_ms: 0.331518
+  type: 'test'
+  ...
+# Subtest: proof verification rejects wrong uploader metadata
+ok 19 - proof verification rejects wrong uploader metadata
+  ---
+  duration_ms: 0.330327
+  type: 'test'
+  ...
+# Subtest: admin can block and unblock a legacy merchant with audit events
+ok 20 - admin can block and unblock a legacy merchant with audit events
+  ---
+  duration_ms: 7.871349
+  type: 'test'
+  ...
+# Subtest: merchant block endpoint rejects non-admins and missing merchants
+ok 21 - merchant block endpoint rejects non-admins and missing merchants
+  ---
+  duration_ms: 1.120415
+  type: 'test'
+  ...
+# Subtest: legacy merchant registration approval atomically creates merchant and decides request
+ok 22 - legacy merchant registration approval atomically creates merchant and decides request
+  ---
+  duration_ms: 1.403231
+  type: 'test'
+  ...
+# Subtest: legacy merchant registration rejection changes request only
+ok 23 - legacy merchant registration rejection changes request only
+  ---
+  duration_ms: 0.944601
+  type: 'test'
+  ...
+# Subtest: canonical merchant verification review approves or rejects only submitted verification
+ok 24 - canonical merchant verification review approves or rejects only submitted verification
+  ---
+  duration_ms: 1.683822
+  type: 'test'
+  ...
+# Subtest: canonical merchant cannot be reactivated without approved verification
+ok 25 - canonical merchant cannot be reactivated without approved verification
+  ---
+  duration_ms: 0.644669
+  type: 'test'
+  ...
+# Subtest: admin cancel closes delivery and releases rider/order locks atomically
+ok 26 - admin cancel closes delivery and releases rider/order locks atomically
+  ---
+  duration_ms: 20.824562
+  type: 'test'
+  ...
+# Subtest: admin can record pickup and On the Way only in valid lifecycle order
+ok 27 - admin can record pickup and On the Way only in valid lifecycle order
+  ---
+  duration_ms: 3.634206
+  type: 'test'
+  ...
+# Subtest: Dropped Off is an admin arrival marker and does not release locks or mark Delivered
+ok 28 - Dropped Off is an admin arrival marker and does not release locks or mark Delivered
+  ---
+  duration_ms: 1.76191
+  type: 'test'
+  ...
+# Subtest: admin status API rejects non-admins and invalid order transitions
+ok 29 - admin status API rejects non-admins and invalid order transitions
+  ---
+  duration_ms: 0.960555
+  type: 'test'
+  ...
+# Subtest: toLegacyPhone / phoneFromAuthEmail normalise Bangladeshi numbers and reject junk
+ok 30 - toLegacyPhone / phoneFromAuthEmail normalise Bangladeshi numbers and reject junk
+  ---
+  duration_ms: 1.713527
+  type: 'test'
+  ...
+# Subtest: isLegacyTn matches exactly the legacy rules pattern and never a Phase 9 id
+ok 31 - isLegacyTn matches exactly the legacy rules pattern and never a Phase 9 id
+  ---
+  duration_ms: 3.438091
+  type: 'test'
+  ...
+# Subtest: normalizeLegacyOrder: field mapping per legacy type, ownership hints and non-legacy rejection
+ok 32 - normalizeLegacyOrder: field mapping per legacy type, ownership hints and non-legacy rejection
+  ---
+  duration_ms: 0.321494
+  type: 'test'
+  ...
+# Subtest: canonicalOrderStatus covers every legacy public status
+ok 33 - canonicalOrderStatus covers every legacy public status
+  ---
+  duration_ms: 0.138198
+  type: 'test'
+  ...
+# Subtest: normalizeRider: legacy approvals map to ONE lifecycle; canonical status is authoritative and fails closed on drift
+ok 34 - normalizeRider: legacy approvals map to ONE lifecycle; canonical status is authoritative and fails closed on drift
+  ---
+  duration_ms: 0.960424
+  type: 'test'
+  ...
+# Subtest: legacyRiderMirror and canonicalRiderUpgradePatch: mirrors are correct and the upgrade is additive and idempotent
+ok 35 - legacyRiderMirror and canonicalRiderUpgradePatch: mirrors are correct and the upgrade is additive and idempotent
+  ---
+  duration_ms: 0.775737
+  type: 'test'
+  ...
+# Subtest: normalizeMerchant / normalizeFoodOrder / legacyTimeLabel
+ok 36 - normalizeMerchant / normalizeFoodOrder / legacyTimeLabel
+  ---
+  duration_ms: 13.405643
+  type: 'test'
+  ...
+# Subtest: collection map: every top-level collection in the legacy rules is mapped, strategies are valid
+ok 37 - collection map: every top-level collection in the legacy rules is mapped, strategies are valid
+  ---
+  duration_ms: 0.655175
+  type: 'test'
+  ...
+# Subtest: parcel adapter: customer order — server derives identity fields, writes orders+tracking+event, binds ownerUid
+ok 38 - parcel adapter: customer order — server derives identity fields, writes orders+tracking+event, binds ownerUid
+  ---
+  duration_ms: 11.322079
+  type: 'test'
+  ...
+# Subtest: parcel adapter: merchant order uses merchantUid; client-proposed tn is honoured; 'anything' order accepted
+ok 39 - parcel adapter: merchant order uses merchantUid; client-proposed tn is honoured; 'anything' order accepted
+  ---
+  duration_ms: 2.587141
+  type: 'test'
+  ...
+# Subtest: parcel adapter: rejects blocked merchant, unknown user, food type, extra/privileged fields, bad values, taken tn
+ok 40 - parcel adapter: rejects blocked merchant, unknown user, food type, extra/privileged fields, bad values, taken tn
+  ---
+  duration_ms: 3.305872
+  type: 'test'
+  ...
+# Subtest: legacy parcel adapter accepts canonical pickup GPS and rejects invalid or extra coordinate fields
+ok 41 - legacy parcel adapter accepts canonical pickup GPS and rejects invalid or extra coordinate fields
+  ---
+  duration_ms: 0.269826
+  type: 'test'
+  ...
+# Subtest: parcel adapter: Idempotency-Key replay creates exactly one order, even when concurrent; missing key is 400
+ok 42 - parcel adapter: Idempotency-Key replay creates exactly one order, even when concurrent; missing key is 400
+  ---
+  duration_ms: 2.133198
+  type: 'test'
+  ...
+# Subtest: food bridge: accept atomically creates orders+tracking, links foodOrders.tn, with the legacy field shape
+ok 43 - food bridge: accept atomically creates orders+tracking, links foodOrders.tn, with the legacy field shape
+  ---
+  duration_ms: 3.007243
+  type: 'test'
+  ...
+# Subtest: food bridge: double and concurrent accept create ONE delivery order; same tn returned
+ok 44 - food bridge: double and concurrent accept create ONE delivery order; same tn returned
+  ---
+  duration_ms: 2.251536
+  type: 'test'
+  ...
+# Subtest: food bridge: authorization and state machine
+ok 45 - food bridge: authorization and state machine
+  ---
+  duration_ms: 4.185415
+  type: 'test'
+  ...
+# Subtest: food bridge: a customer cancelling while the merchant accepts never yields an accepted+cancelled order
+ok 46 - food bridge: a customer cancelling while the merchant accepts never yields an accepted+cancelled order
+  ---
+  duration_ms: 1.081367
+  type: 'test'
+  ...
+# Subtest: legacy lifecycle: accept -> going -> arrived -> pickup -> on the way -> complete keeps orders/tracking/statusHistory in step
+ok 47 - legacy lifecycle: accept -> going -> arrived -> pickup -> on the way -> complete keeps orders/tracking/statusHistory in step
+  ---
+  duration_ms: 7.911731
+  type: 'test'
+  ...
+# Subtest: legacy lifecycle: stage order is enforced server-side
+ok 48 - legacy lifecycle: stage order is enforced server-side
+  ---
+  duration_ms: 3.197619
+  type: 'test'
+  ...
+# Subtest: security: a rider cannot decide/stage/pickup/complete another rider's delivery
+ok 49 - security: a rider cannot decide/stage/pickup/complete another rider's delivery
+  ---
+  duration_ms: 1.632896
+  type: 'test'
+  ...
+# Subtest: security: only an administrator can dispatch a legacy order; customers/merchants cannot
+ok 50 - security: only an administrator can dispatch a legacy order; customers/merchants cannot
+  ---
+  duration_ms: 0.481174
+  type: 'test'
+  ...
+# Subtest: dispatch input validation: target XOR, tracking number shape, unknown fields, unknown order
+ok 51 - dispatch input validation: target XOR, tracking number shape, unknown fields, unknown order
+  ---
+  duration_ms: 0.965021
+  type: 'test'
+  ...
+# Subtest: reject: legacy order shows REJECTED, rider is freed, another rider can then be assigned
+ok 52 - reject: legacy order shows REJECTED, rider is freed, another rider can then be assigned
+  ---
+  duration_ms: 4.463574
+  type: 'test'
+  ...
+# Subtest: late response to an expired offer closes it as expired and frees the rider
+ok 53 - late response to an expired offer closes it as expired and frees the rider
+  ---
+  duration_ms: 1.472415
+  type: 'test'
+  ...
+# Subtest: legacy order cancelled by the merchant after dispatch: rider action returns 409, delivery cancelled, locks freed
+ok 54 - legacy order cancelled by the merchant after dispatch: rider action returns 409, delivery cancelled, locks freed
+  ---
+  duration_ms: 1.788139
+  type: 'test'
+  ...
+# Subtest: legacy order re-assigned by an admin to someone else: the first rider's actions are refused
+ok 55 - legacy order re-assigned by an admin to someone else: the first rider's actions are refused
+  ---
+  duration_ms: 1.00419
+  type: 'test'
+  ...
+# Subtest: completion proof: legacy default optional; LEGACY_DELIVERY_PROOF=required enforces it; Phase 9 deliveries always require it
+ok 56 - completion proof: legacy default optional; LEGACY_DELIVERY_PROOF=required enforces it; Phase 9 deliveries always require it
+  ---
+  duration_ms: 4.414159
+  type: 'test'
+  ...
+# Subtest: manual Admin assignment reuses the queued automatic delivery and cancels its pending job
+ok 57 - manual Admin assignment reuses the queued automatic delivery and cancels its pending job
+  ---
+  duration_ms: 0.862818
+  type: 'test'
+  ...
+# Subtest: Phase 9 merchant-order dispatch is unchanged: owner dispatches, no legacy collections are written
+ok 58 - Phase 9 merchant-order dispatch is unchanged: owner dispatches, no legacy collections are written
+  ---
+  duration_ms: 4.646298
+  type: 'test'
+  ...
+# Subtest: rider identity: registration writes canonical fields plus the legacy mirror the Rider App reads
+ok 59 - rider identity: registration writes canonical fields plus the legacy mirror the Rider App reads
+  ---
+  duration_ms: 0.894746
+  type: 'test'
+  ...
+# Subtest: rider identity: a suspended rider cannot reset the block by re-registering; a rejected rider can, and createdAt keeps its type
+ok 60 - rider identity: a suspended rider cannot reset the block by re-registering; a rejected rider can, and createdAt keeps its type
+  ---
+  duration_ms: 0.792713
+  type: 'test'
+  ...
+# Subtest: rider identity: an approved LEGACY rider goes online and is upgraded in place without touching legacy fields
+ok 61 - rider identity: an approved LEGACY rider goes online and is upgraded in place without touching legacy fields
+  ---
+  duration_ms: 1.463881
+  type: 'test'
+  ...
+# Subtest: rider identity: legacy pending/blocked/no-login riders cannot go online or be dispatched
+ok 62 - rider identity: legacy pending/blocked/no-login riders cannot go online or be dispatched
+  ---
+  duration_ms: 1.446035
+  type: 'test'
+  ...
+# Subtest: rider identity: canonical rider whose legacy mirror says BLOCKED is treated as suspended (fail closed)
+ok 63 - rider identity: canonical rider whose legacy mirror says BLOCKED is treated as suspended (fail closed)
+  ---
+  duration_ms: 0.740213
+  type: 'test'
+  ...
+# Subtest: KYC review: legacy self-signup with evidence is approved server-side with riderCode and legacy mirror
+ok 64 - KYC review: legacy self-signup with evidence is approved server-side with riderCode and legacy mirror
+  ---
+  duration_ms: 1.089518
+  type: 'test'
+  ...
+# Subtest: KYC review: approval is refused without evidence, for non-admins, and for already-decided riders
+ok 65 - KYC review: approval is refused without evidence, for non-admins, and for already-decided riders
+  ---
+  duration_ms: 1.405684
+  type: 'test'
+  ...
+# Subtest: KYC review: canonical submitted rider approved with mirror; existing riderCode is kept
+ok 66 - KYC review: canonical submitted rider approved with mirror; existing riderCode is kept
+  ---
+  duration_ms: 0.55887
+  type: 'test'
+  ...
+# Subtest: location: mirrored to riders/{uid}.lat/lng at the legacy cadence only
+ok 67 - location: mirrored to riders/{uid}.lat/lng at the legacy cadence only
+  ---
+  duration_ms: 0.845261
+  type: 'test'
+  ...
+# Subtest: GET /riders/me service: normalised profile for canonical and legacy riders; 404 for none; no PII
+ok 68 - GET /riders/me service: normalised profile for canonical and legacy riders; 404 for none; no PII
+  ---
+  duration_ms: 0.483557
+  type: 'test'
+  ...
+# Subtest: legacy tracking: owner sees status, times and live location (status mirrors tracking/{tn})
+ok 69 - legacy tracking: owner sees status, times and live location (status mirrors tracking/{tn})
+  ---
+  duration_ms: 1.568689
+  type: 'test'
+  ...
+# Subtest: legacy tracking: merchant and admin allowed; food-order customer allowed via foodOrderId; strangers get 404 (no existence oracle)
+ok 70 - legacy tracking: merchant and admin allowed; food-order customer allowed via foodOrderId; strangers get 404 (no existence oracle)
+  ---
+  duration_ms: 2.129714
+  type: 'test'
+  ...
+# Subtest: legacy tracking: pre-Phase-11 order (no ownerUid) falls back to phone match — status only, NEVER live location
+ok 71 - legacy tracking: pre-Phase-11 order (no ownerUid) falls back to phone match — status only, NEVER live location
+  ---
+  duration_ms: 1.202249
+  type: 'test'
+  ...
+# Subtest: legacy tracking: stale rider location (>120 s) is withheld
+ok 72 - legacy tracking: stale rider location (>120 s) is withheld
+  ---
+  duration_ms: 1.08994
+  type: 'test'
+  ...
+# Subtest: Phase 9 tracking path is unchanged: owner allowed, other customer gets 403
+ok 73 - Phase 9 tracking path is unchanged: owner allowed, other customer gets 403
+  ---
+  duration_ms: 0.497859
+  type: 'test'
+  ...
+# Subtest: customer food create: derives customer and menu pricing from trusted Firestore data
+ok 74 - customer food create: derives customer and menu pricing from trusted Firestore data
+  ---
+  duration_ms: 10.236006
+  type: 'test'
+  ...
+# Subtest: customer food create: idempotency prevents duplicate orders
+ok 75 - customer food create: idempotency prevents duplicate orders
+  ---
+  duration_ms: 3.403599
+  type: 'test'
+  ...
+# Subtest: customer food create: validates ownership, open merchant, menu availability and client fields
+ok 76 - customer food create: validates ownership, open merchant, menu availability and client fields
+  ---
+  duration_ms: 3.358752
+  type: 'test'
+  ...
+# Subtest: customer food cancel: only owner can cancel a placed, not-yet-accepted order
+ok 77 - customer food cancel: only owner can cancel a placed, not-yet-accepted order
+  ---
+  duration_ms: 2.564698
+  type: 'test'
+  ...
+# Subtest: customer food cancel: cannot cancel once accepted or linked to a delivery
+ok 78 - customer food cancel: cannot cancel once accepted or linked to a delivery
+  ---
+  duration_ms: 4.335801
+  type: 'test'
+  ...
+# Subtest: food-order list API scopes customers and merchants to their own records
+ok 79 - food-order list API scopes customers and merchants to their own records
+  ---
+  duration_ms: 1.919457
+  type: 'test'
+  ...
+# Subtest: patch: nested path changes only that key and keeps sibling Timestamps as timestampValue
+ok 80 - patch: nested path changes only that key and keeps sibling Timestamps as timestampValue
+  ---
+  duration_ms: 7.597898
+  type: 'test'
+  ...
+# Subtest: patch: creates the parent map when it does not exist
+ok 81 - patch: creates the parent map when it does not exist
+  ---
+  duration_ms: 0.696999
+  type: 'test'
+  ...
+# Subtest: patch: backtick, backslash and space in field names round-trip through the update mask
+ok 82 - patch: backtick, backslash and space in field names round-trip through the update mask
+  ---
+  duration_ms: 1.536191
+  type: 'test'
+  ...
+# Subtest: patch: rejects empty, conflicting and reserved paths
+ok 83 - patch: rejects empty, conflicting and reserved paths
+  ---
+  duration_ms: 0.559762
+  type: 'test'
+  ...
+# Subtest: patch: on a missing document fails with NOT_FOUND and writes nothing
+ok 84 - patch: on a missing document fails with NOT_FOUND and writes nothing
+  ---
+  duration_ms: 1.009598
+  type: 'test'
+  ...
+# Subtest: mvcc: concurrent read-modify-write transactions both apply via ABORTED retry (no lost update)
+ok 85 - mvcc: concurrent read-modify-write transactions both apply via ABORTED retry (no lost update)
+  ---
+  duration_ms: 2.368292
+  type: 'test'
+  ...
+# Subtest: mvcc: a conflicting transaction that exhausts its retries fails and leaves no partial write
+ok 86 - mvcc: a conflicting transaction that exhausts its retries fails and leaves no partial write
+  ---
+  duration_ms: 0.960996
+  type: 'test'
+  ...
+# Subtest: failed transaction: a non-retryable commit error is not retried and nothing is applied
+ok 87 - failed transaction: a non-retryable commit error is not retried and nothing is applied
+  ---
+  duration_ms: 0.661084
+  type: 'test'
+  ...
+# Subtest: failed transaction: an error thrown inside the callback rolls back queued writes
+ok 88 - failed transaction: an error thrown inside the callback rolls back queued writes
+  ---
+  duration_ms: 0.544769
+  type: 'test'
+  ...
+# Subtest: commit is atomic: a failed precondition in a multi-write commit applies none of the writes
+ok 89 - commit is atomic: a failed precondition in a multi-write commit applies none of the writes
+  ---
+  duration_ms: 0.870189
+  type: 'test'
+  ...
+# Subtest: dispatch: legacy order is projected onto orders/{tn} and a lock + delivery are created atomically
+ok 90 - dispatch: legacy order is projected onto orders/{tn} and a lock + delivery are created atomically
+  ---
+  duration_ms: 4.273869
+  type: 'test'
+  ...
+# Subtest: dispatch: two riders racing for the SAME legacy order -> exactly one succeeds
+ok 91 - dispatch: two riders racing for the SAME legacy order -> exactly one succeeds
+  ---
+  duration_ms: 2.29326
+  type: 'test'
+  ...
+# Subtest: dispatch: five concurrent attempts on the same Phase 9 merchant order -> exactly one delivery
+ok 92 - dispatch: five concurrent attempts on the same Phase 9 merchant order -> exactly one delivery
+  ---
+  duration_ms: 4.391886
+  type: 'test'
+  ...
+# Subtest: dispatch: one rider racing for two different orders -> exactly one succeeds (RIDER_BUSY)
+ok 93 - dispatch: one rider racing for two different orders -> exactly one succeeds (RIDER_BUSY)
+  ---
+  duration_ms: 1.637883
+  type: 'test'
+  ...
+# Subtest: dispatch: sequential duplicate is rejected and the first assignment is untouched
+ok 94 - dispatch: sequential duplicate is rejected and the first assignment is untouched
+  ---
+  duration_ms: 1.524673
+  type: 'test'
+  ...
+# Subtest: dispatch: failed commit leaves no lock, delivery, rider lock or order projection
+ok 95 - dispatch: failed commit leaves no lock, delivery, rider lock or order projection
+  ---
+  duration_ms: 1.983002
+  type: 'test'
+  ...
+# Subtest: dispatch: a transient ABORTED is retried transparently and still yields one delivery
+ok 96 - dispatch: a transient ABORTED is retried transparently and still yields one delivery
+  ---
+  duration_ms: 6.260206
+  type: 'test'
+  ...
+# Subtest: idempotency: same key + same request replays the stored response and creates no second delivery
+ok 97 - idempotency: same key + same request replays the stored response and creates no second delivery
+  ---
+  duration_ms: 2.639401
+  type: 'test'
+  ...
+# Subtest: idempotency: concurrent requests with the same key create exactly one delivery and both get the same id
+ok 98 - idempotency: concurrent requests with the same key create exactly one delivery and both get the same id
+  ---
+  duration_ms: 1.770983
+  type: 'test'
+  ...
+# Subtest: idempotency: reusing a key for a different request is rejected (409) and dispatches nothing
+ok 99 - idempotency: reusing a key for a different request is rejected (409) and dispatches nothing
+  ---
+  duration_ms: 1.150981
+  type: 'test'
+  ...
+# Subtest: idempotency: a failed dispatch is NOT recorded, so the same key can be retried
+ok 100 - idempotency: a failed dispatch is NOT recorded, so the same key can be retried
+  ---
+  duration_ms: 0.552952
+  type: 'test'
+  ...
+# Subtest: expired offer: the order can be re-dispatched to another rider; old delivery -> expired, old rider freed
+ok 101 - expired offer: the order can be re-dispatched to another rider; old delivery -> expired, old rider freed
+  ---
+  duration_ms: 1.81515
+  type: 'test'
+  ...
+# Subtest: expired offer: the SAME rider can be re-dispatched the same order (no double-close of one delivery)
+ok 102 - expired offer: the SAME rider can be re-dispatched the same order (no double-close of one delivery)
+  ---
+  duration_ms: 0.887024
+  type: 'test'
+  ...
+# Subtest: unexpired offer still blocks re-dispatch
+ok 103 - unexpired offer still blocks re-dispatch
+  ---
+  duration_ms: 0.710929
+  type: 'test'
+  ...
+# Subtest: accepted delivery whose legacy order was cancelled no longer blocks the rider (stale lock reclaimed as cancelled)
+ok 104 - accepted delivery whose legacy order was cancelled no longer blocks the rider (stale lock reclaimed as cancelled)
+  ---
+  duration_ms: 1.160455
+  type: 'test'
+  ...
+# Subtest: delivered order can never be dispatched again
+ok 105 - delivered order can never be dispatched again
+  ---
+  duration_ms: 0.595075
+  type: 'test'
+  ...
+# Subtest: rejected previous delivery frees the order for a new rider
+ok 106 - rejected previous delivery frees the order for a new rider
+  ---
+  duration_ms: 0.600052
+  type: 'test'
+  ...
+# Subtest: Phase 13: admin-configured rider capacity allows multiple live assignments and blocks the next
+ok 107 - Phase 13: admin-configured rider capacity allows multiple live assignments and blocks the next
+  ---
+  duration_ms: 2.052648
+  type: 'test'
+  ...
+# Subtest: Phase 13: rejecting one of multiple assignments releases only that delivery slot
+ok 108 - Phase 13: rejecting one of multiple assignments releases only that delivery slot
+  ---
+  duration_ms: 2.374792
+  type: 'test'
+  ...
+# Subtest: test fixtures: token/JWKS builder is itself correct (verified with node:crypto, independent of jose)
+ok 109 - test fixtures: token/JWKS builder is itself correct (verified with node:crypto, independent of jose)
+  ---
+  duration_ms: 36.407117
+  type: 'test'
+  ...
+# Subtest: authenticate() with REAL jose
+ok 110 - authenticate() with REAL jose # SKIP jose is not installed in this environment (run `npm ci`); these tests did NOT run
+  ---
+  duration_ms: 0.165018
+  type: 'test'
+  ...
+# Subtest: builder: Firestore encoding round-trips and the document is PENDING in both vocabularies
+ok 111 - builder: Firestore encoding round-trips and the document is PENDING in both vocabularies
+  ---
+  duration_ms: 1.841991
+  type: 'test'
+  ...
+# Subtest: flow 1: a freshly admin-created rider cannot go online, cannot be dispatched, and cannot be approved without KYC
+ok 112 - flow 1: a freshly admin-created rider cannot go online, cannot be dispatched, and cannot be approved without KYC
+  ---
+  duration_ms: 10.88419
+  type: 'test'
+  ...
+# Subtest: flow 2: KYC submission is verified against private Storage (path, owner, type/size) and moves the rider to verification_submitted
+ok 113 - flow 2: KYC submission is verified against private Storage (path, owner, type/size) and moves the rider to verification_submitted
+  ---
+  duration_ms: 3.18493
+  type: 'test'
+  ...
+# Subtest: flow 3: only an admin can approve; approval activates the rider, mirrors APPROVED for the legacy app, then dispatch works
+ok 114 - flow 3: only an admin can approve; approval activates the rider, mirrors APPROVED for the legacy app, then dispatch works
+  ---
+  duration_ms: 7.052638
+  type: 'test'
+  ...
+# Subtest: flow 4: the OLD admin panel writing approvalStatus=APPROVED on a pending canonical rider does NOT activate them (server status wins)
+ok 115 - flow 4: the OLD admin panel writing approvalStatus=APPROVED on a pending canonical rider does NOT activate them (server status wins)
+  ---
+  duration_ms: 1.324212
+  type: 'test'
+  ...
+# Subtest: flow 5: blocking (legacy BLOCKED or active=false) on an active canonical rider takes effect immediately; rejected rider may re-apply, blocked may not
+ok 116 - flow 5: blocking (legacy BLOCKED or active=false) on an active canonical rider takes effect immediately; rejected rider may re-apply, blocked may not
+  ---
+  duration_ms: 1.827218
+  type: 'test'
+  ...
+# Subtest: flow 6: the OLD create-rider.js shape (directly APPROVED, no KYC) is recognisable as unverified, which is why it is being replaced
+ok 117 - flow 6: the OLD create-rider.js shape (directly APPROVED, no KYC) is recognisable as unverified, which is why it is being replaced
+  ---
+  duration_ms: 0.241483
+  type: 'test'
+  ...
+# Subtest: lockfile check: consistent lockfile passes
+ok 118 - lockfile check: consistent lockfile passes
+  ---
+  duration_ms: 1.617803
+  type: 'test'
+  ...
+# Subtest: lockfile check: missing lockfile fails with instructions
+ok 119 - lockfile check: missing lockfile fails with instructions
+  ---
+  duration_ms: 0.344829
+  type: 'test'
+  ...
+# Subtest: lockfile check: out-of-date range, extra dep, missing integrity, old version are all reported
+ok 120 - lockfile check: out-of-date range, extra dep, missing integrity, old version are all reported
+  ---
+  duration_ms: 0.556728
+  type: 'test'
+  ...
+# Subtest: lockfile check: garbage JSON is reported, not thrown
+ok 121 - lockfile check: garbage JSON is reported, not thrown
+  ---
+  duration_ms: 0.918201
+  type: 'test'
+  ...
+# Subtest: lockfile check CLI: in this package it currently FAILS because no lockfile could be generated offline (documented blocker)
+ok 122 - lockfile check CLI: in this package it currently FAILS because no lockfile could be generated offline (documented blocker)
+  ---
+  duration_ms: 31.357164
+  type: 'test'
+  ...
+# Subtest: planner: classifies every legacy rider shape and never reports writes
+ok 123 - planner: classifies every legacy rider shape and never reports writes
+  ---
+  duration_ms: 9.501311
+  type: 'test'
+  ...
+# Subtest: planner: default keeps unverified legacy approvals active but flags them; strict mode demotes and records originals for rollback
+ok 124 - planner: default keeps unverified legacy approvals active but flags them; strict mode demotes and records originals for rollback
+  ---
+  duration_ms: 2.560161
+  type: 'test'
+  ...
+# Subtest: planner: migration is additive — added fields never include legacy fields
+ok 125 - planner: migration is additive — added fields never include legacy fields
+  ---
+  duration_ms: 0.474684
+  type: 'test'
+  ...
+# Subtest: planner: flags duplicate phones; is deterministic; does not mutate (deep-frozen) input
+ok 126 - planner: flags duplicate phones; is deterministic; does not mutate (deep-frozen) input
+  ---
+  duration_ms: 0.492131
+  type: 'test'
+  ...
+# Subtest: planner: output never contains rider PII values
+ok 127 - planner: output never contains rider PII values
+  ---
+  duration_ms: 0.367963
+  type: 'test'
+  ...
+# Subtest: planner: rejects malformed snapshots and accepts the admin-panel backup shape
+ok 128 - planner: rejects malformed snapshots and accepts the admin-panel backup shape
+  ---
+  duration_ms: 0.404559
+  type: 'test'
+  ...
+# Subtest: CLI: produces a plan file, leaves the input byte-identical, prints DRY RUN
+ok 129 - CLI: produces a plan file, leaves the input byte-identical, prints DRY RUN
+  ---
+  duration_ms: 47.78638
+  type: 'test'
+  ...
+# Subtest: CLI: refuses --apply/--execute/--commit, same in/out path, missing args and credential-bearing input
+ok 130 - CLI: refuses --apply/--execute/--commit, same in/out path, missing args and credential-bearing input
+  ---
+  duration_ms: 186.199159
+  type: 'test'
+  ...
+# Subtest: static: planner and CLI import no Firebase SDK, network, process-spawn or fetch capability
+ok 131 - static: planner and CLI import no Firebase SDK, network, process-spawn or fetch capability
+  ---
+  duration_ms: 0.927225
+  type: 'test'
+  ...
+# Subtest: preflight: version parsers
+ok 132 - preflight: version parsers
+  ---
+  duration_ms: 1.174186
+  type: 'test'
+  ...
+# Subtest: preflight: no node_modules -> FAIL telling you to run npm ci (and the run is reported as NOT run)
+ok 133 - preflight: no node_modules -> FAIL telling you to run npm ci (and the run is reported as NOT run)
+  ---
+  duration_ms: 1.026704
+  type: 'test'
+  ...
+# Subtest: preflight: a firebase binary without the executable bit is reported as the 'permission denied' cause
+ok 134 - preflight: a firebase binary without the executable bit is reported as the 'permission denied' cause
+  ---
+  duration_ms: 2.33995
+  type: 'test'
+  ...
+# Subtest: preflight: java missing -> FAIL, java 17 -> WARN, java 21 -> PASS; busy port -> FAIL; missing rules file -> FAIL
+ok 135 - preflight: java missing -> FAIL, java 17 -> WARN, java 21 -> PASS; busy port -> FAIL; missing rules file -> FAIL
+  ---
+  duration_ms: 1.747298
+  type: 'test'
+  ...
+# Subtest: preflight: the real package layout has all rules files and a firebase.json that targets the Phase 11 rules
+ok 136 - preflight: the real package layout has all rules files and a firebase.json that targets the Phase 11 rules
+  ---
+  duration_ms: 0.601906
+  type: 'test'
+  ...
+# Subtest: rider assignments return only live assignments belonging to the authenticated rider
+ok 137 - rider assignments return only live assignments belonging to the authenticated rider
+  ---
+  duration_ms: 1.366466
+  type: 'test'
+  ...
+# Subtest: rider assignment details are omitted when the legacy order is missing or no longer assigned to this rider
+ok 138 - rider assignment details are omitted when the legacy order is missing or no longer assigned to this rider
+  ---
+  duration_ms: 0.657139
+  type: 'test'
+  ...
+# Subtest: canonical merchant-order assignments expose only rider delivery fields and legacy UI stage labels
+ok 139 - canonical merchant-order assignments expose only rider delivery fields and legacy UI stage labels
+  ---
+  duration_ms: 0.269045
+  type: 'test'
+  ...
+# Subtest: route legacy/parcels.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 140 - route legacy/parcels.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 42.393093
+  type: 'test'
+  ...
+# Subtest: route legacy/parcels.js: CORS preflight from an unlisted origin is refused
+ok 141 - route legacy/parcels.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 1.348759
+  type: 'test'
+  ...
+# Subtest: route legacy/food-orders.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 142 - route legacy/food-orders.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 6.839978
+  type: 'test'
+  ...
+# Subtest: route legacy/food-orders.js: CORS preflight from an unlisted origin is refused
+ok 143 - route legacy/food-orders.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.739392
+  type: 'test'
+  ...
+# Subtest: route legacy/food-orders/[foodOrderId]/cancel.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 144 - route legacy/food-orders/[foodOrderId]/cancel.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 6.099434
+  type: 'test'
+  ...
+# Subtest: route legacy/food-orders/[foodOrderId]/cancel.js: CORS preflight from an unlisted origin is refused
+ok 145 - route legacy/food-orders/[foodOrderId]/cancel.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.447333
+  type: 'test'
+  ...
+# Subtest: route legacy/food-orders/[foodOrderId]/decision.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 146 - route legacy/food-orders/[foodOrderId]/decision.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 7.052948
+  type: 'test'
+  ...
+# Subtest: route legacy/food-orders/[foodOrderId]/decision.js: CORS preflight from an unlisted origin is refused
+ok 147 - route legacy/food-orders/[foodOrderId]/decision.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.600724
+  type: 'test'
+  ...
+# Subtest: route deliveries/[deliveryId]/stage.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 148 - route deliveries/[deliveryId]/stage.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 5.91735
+  type: 'test'
+  ...
+# Subtest: route deliveries/[deliveryId]/stage.js: CORS preflight from an unlisted origin is refused
+ok 149 - route deliveries/[deliveryId]/stage.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.644419
+  type: 'test'
+  ...
+# Subtest: route riders/me/index.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 150 - route riders/me/index.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 3.598483
+  type: 'test'
+  ...
+# Subtest: route riders/me/index.js: CORS preflight from an unlisted origin is refused
+ok 151 - route riders/me/index.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.288975
+  type: 'test'
+  ...
+# Subtest: route deliveries/dispatch.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 152 - route deliveries/dispatch.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 3.953426
+  type: 'test'
+  ...
+# Subtest: route deliveries/dispatch.js: CORS preflight from an unlisted origin is refused
+ok 153 - route deliveries/dispatch.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.329155
+  type: 'test'
+  ...
+# Subtest: route admin/legacy-orders/[trackingNumber]/status.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 154 - route admin/legacy-orders/[trackingNumber]/status.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 2.20677
+  type: 'test'
+  ...
+# Subtest: route admin/legacy-orders/[trackingNumber]/status.js: CORS preflight from an unlisted origin is refused
+ok 155 - route admin/legacy-orders/[trackingNumber]/status.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.364698
+  type: 'test'
+  ...
+# Subtest: route admin/merchants/[merchantId]/status.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 156 - route admin/merchants/[merchantId]/status.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 3.005941
+  type: 'test'
+  ...
+# Subtest: route admin/merchants/[merchantId]/status.js: CORS preflight from an unlisted origin is refused
+ok 157 - route admin/merchants/[merchantId]/status.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.519121
+  type: 'test'
+  ...
+# Subtest: route admin/merchants/[merchantId]/verification.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 158 - route admin/merchants/[merchantId]/verification.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 1.765665
+  type: 'test'
+  ...
+# Subtest: route admin/merchants/[merchantId]/verification.js: CORS preflight from an unlisted origin is refused
+ok 159 - route admin/merchants/[merchantId]/verification.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.2196
+  type: 'test'
+  ...
+# Subtest: route admin/merchant-requests/[requestId]/decision.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 160 - route admin/merchant-requests/[requestId]/decision.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 1.617562
+  type: 'test'
+  ...
+# Subtest: route admin/merchant-requests/[requestId]/decision.js: CORS preflight from an unlisted origin is refused
+ok 161 - route admin/merchant-requests/[requestId]/decision.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.33214
+  type: 'test'
+  ...
+# Subtest: route admin/riders/[riderUid]/verification.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 162 - route admin/riders/[riderUid]/verification.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 4.045676
+  type: 'test'
+  ...
+# Subtest: route admin/riders/[riderUid]/verification.js: CORS preflight from an unlisted origin is refused
+ok 163 - route admin/riders/[riderUid]/verification.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.190517
+  type: 'test'
+  ...
+# Subtest: route admin/riders/[riderUid]/status.js: every method without a Bearer token is 401 (jose stubbed: true)
+ok 164 - route admin/riders/[riderUid]/status.js: every method without a Bearer token is 401 (jose stubbed: true)
+  ---
+  duration_ms: 2.077104
+  type: 'test'
+  ...
+# Subtest: route admin/riders/[riderUid]/status.js: CORS preflight from an unlisted origin is refused
+ok 165 - route admin/riders/[riderUid]/status.js: CORS preflight from an unlisted origin is refused
+  ---
+  duration_ms: 0.171168
+  type: 'test'
+  ...
+# Subtest: every route file under api/ reaches its handlers only through withUser/authenticate (no unauthenticated handler)
+ok 166 - every route file under api/ reaches its handlers only through withUser/authenticate (no unauthenticated handler)
+  ---
+  duration_ms: 2.02714
+  type: 'test'
+  ...
+# Subtest: idempotencyFrom: accepts a valid key; 400 (not 500) for missing, short, long or non-printable keys
+ok 167 - idempotencyFrom: accepts a valid key; 400 (not 500) for missing, short, long or non-printable keys
+  ---
+  duration_ms: 3.147815
+  type: 'test'
+  ...
+# Subtest: dispatch route source: forbids unknown fields and requires an idempotency key before calling the service
+ok 168 - dispatch route source: forbids unknown fields and requires an idempotency key before calling the service
+  ---
+  duration_ms: 0.237457
+  type: 'test'
+  ...
+# Subtest: baseline: firestore.rules.legacy-reference matches the recorded checksum of the website's firestore.rules
+ok 169 - baseline: firestore.rules.legacy-reference matches the recorded checksum of the website's firestore.rules
+  ---
+  duration_ms: 1.112203
+  type: 'test'
+  ...
+# Subtest: baseline: legacy reference is byte-identical to the website source firestore.rules
+ok 170 - baseline: legacy reference is byte-identical to the website source firestore.rules # SKIP website source not found at /home/claude/src/website/Cholvo-main/firestore.rules; set CHOLVO_WEBSITE_RULES to run this check
+  ---
+  duration_ms: 0.171238
+  type: 'test'
+  ...
+# Subtest: legacy -> phase11 transitional: ONLY deny-all server-only collections are added and admin() moves from e-mail to role claims
+ok 171 - legacy -> phase11 transitional: ONLY deny-all server-only collections are added and admin() moves from e-mail to role claims
+  ---
+  duration_ms: 3.996481
+  type: 'test'
+  ...
+# Subtest: phase10 -> phase11 transitional: nothing but explicit deny-all additions
+ok 172 - phase10 -> phase11 transitional: nothing but explicit deny-all additions
+  ---
+  duration_ms: 1.451804
+  type: 'test'
+  ...
+# Subtest: phase11 -> post-cutover: exactly the seven reviewed restrictions, no additions, no removed deny rules
+ok 173 - phase11 -> post-cutover: exactly the seven reviewed restrictions, no additions, no removed deny rules
+  ---
+  duration_ms: 1.480256
+  type: 'test'
+  ...
+# Subtest: no candidate rules file adds a single `if true` or loosens public reads relative to legacy
+ok 174 - no candidate rules file adds a single `if true` or loosens public reads relative to legacy
+  ---
+  duration_ms: 2.259939
+  type: 'test'
+  ...
+# Subtest: rules files are brace-balanced and keep the version/service header
+ok 175 - rules files are brace-balanced and keep the version/service header
+  ---
+  duration_ms: 0.20667
+  type: 'test'
+  ...
+# Subtest: guard: production id is refused even if 'verified'
+ok 176 - guard: production id is refused even if 'verified'
+  ---
+  duration_ms: 0.905792
+  type: 'test'
+  ...
+# Subtest: guard: cholvo-staging is NOT assumed safe; only an explicit matching declaration passes
+ok 177 - guard: cholvo-staging is NOT assumed safe; only an explicit matching declaration passes
+  ---
+  duration_ms: 0.132589
+  type: 'test'
+  ...
+# Subtest: guard: project resolution order is --project, FIREBASE_PROJECT_ID, then .firebaserc alias
+ok 178 - guard: project resolution order is --project, FIREBASE_PROJECT_ID, then .firebaserc alias
+  ---
+  duration_ms: 0.237858
+  type: 'test'
+  ...
+# Subtest: guard CLI: exit codes, and it never needs network or the firebase CLI
+ok 179 - guard CLI: exit codes, and it never needs network or the firebase CLI
+  ---
+  duration_ms: 150.467426
+  type: 'test'
+  ...
+# Subtest: create-rider: creates a PENDING rider, create-only, never APPROVED, and says so in the response
+ok 180 - create-rider: creates a PENDING rider, create-only, never APPROVED, and says so in the response
+  ---
+  duration_ms: 27.127482
+  type: 'test'
+  ...
+# Subtest: create-rider: non-admin is refused before any login is created
+ok 181 - create-rider: non-admin is refused before any login is created
+  ---
+  duration_ms: 0.976689
+  type: 'test'
+  ...
+# Subtest: create-rider: if the rider document write fails the new login is deleted (existing behaviour preserved)
+ok 182 - create-rider: if the rider document write fails the new login is deleted (existing behaviour preserved)
+  ---
+  duration_ms: 3.680697
+  type: 'test'
+  ...
+# Subtest: create-rider: input validation and duplicate login behave as before
+ok 183 - create-rider: input validation and duplicate login behave as before
+  ---
+  duration_ms: 6.782298
+  type: 'test'
+  ...
+# Subtest: adapter: approve -> POST /verification with Bearer token, JSON body, trimmed base URL
+ok 184 - adapter: approve -> POST /verification with Bearer token, JSON body, trimmed base URL
+  ---
+  duration_ms: 17.652751
+  type: 'test'
+  ...
+# Subtest: adapter: reject sends the trimmed reason; missing or meaningless reasons never reach the network
+ok 185 - adapter: reject sends the trimmed reason; missing or meaningless reasons never reach the network
+  ---
+  duration_ms: 3.56393
+  type: 'test'
+  ...
+# Subtest: adapter: every state action -> PATCH /status {action}; convenience methods map to the right action
+ok 186 - adapter: every state action -> PATCH /status {action}; convenience methods map to the right action
+  ---
+  duration_ms: 2.204355
+  type: 'test'
+  ...
+# Subtest: adapter: invalid rider ids are rejected before any request
+ok 187 - adapter: invalid rider ids are rejected before any request
+  ---
+  duration_ms: 0.864441
+  type: 'test'
+  ...
+# Subtest: adapter: API failures surface the server's message and NEVER fall back to Firestore (no retry either)
+ok 188 - adapter: API failures surface the server's message and NEVER fall back to Firestore (no retry either)
+  ---
+  duration_ms: 12.346411
+  type: 'test'
+  ...
+# Subtest: adapter: fails closed without sign-in or without CHOLVO_API_BASE; sends nothing
+ok 189 - adapter: fails closed without sign-in or without CHOLVO_API_BASE; sends nothing
+  ---
+  duration_ms: 1.510872
+  type: 'test'
+  ...
+# Subtest: adapter: the file contains no Firestore code at all (no fallback path can exist)
+ok 190 - adapter: the file contains no Firestore code at all (no fallback path can exist)
+  ---
+  duration_ms: 0.305179
+  type: 'test'
+  ...
+# Subtest: Merchant and order methods are BYTE-IDENTICAL to the uploaded baseline
+ok 191 - Merchant and order methods are BYTE-IDENTICAL to the uploaded baseline
+  ---
+  duration_ms: 0.778201
+  type: 'test'
+  ...
+# Subtest: Merchant methods still behave as before (request shape)
+ok 192 - Merchant methods still behave as before (request shape)
+  ---
+  duration_ms: 1.646797
+  type: 'test'
+  ...
+# Subtest: admin.html still contains every Merchant/order CholvoAdminApi call line from the baseline, unchanged
+ok 193 - admin.html still contains every Merchant/order CholvoAdminApi call line from the baseline, unchanged
+  ---
+  duration_ms: 2.435693
+  type: 'test'
+  ...
+# Subtest: extraction: the rider section really is in the inline script and parses
+ok 194 - extraction: the rider section really is in the inline script and parses
+  ---
+  duration_ms: 2.123373
+  type: 'test'
+  ...
+# Subtest: riderState: legacy and canonical riders map to the same labels, failing closed like the server
+ok 195 - riderState: legacy and canonical riders map to the same labels, failing closed like the server
+  ---
+  duration_ms: 1.814219
+  type: 'test'
+  ...
+# Subtest: buttons: each state offers exactly the actions the server allows; Approve is never offered for approved/blocked/rejected riders; there is no Delete
+ok 196 - buttons: each state offers exactly the actions the server allows; Approve is never offered for approved/blocked/rejected riders; there is no Delete
+  ---
+  duration_ms: 1.325053
+  type: 'test'
+  ...
+# Subtest: drawRiders: archived riders hidden by default, counted in the toggle label, shown on request; names are HTML-escaped; code and badges shown
+ok 197 - drawRiders: archived riders hidden by default, counted in the toggle label, shown on request; names are HTML-escaped; code and badges shown
+  ---
+  duration_ms: 0.978372
+  type: 'test'
+  ...
+# Subtest: drawRiders: the reject panel (reason box) exists for every rider card but is hidden until Reject is pressed
+ok 198 - drawRiders: the reject panel (reason box) exists for every rider card but is hidden until Reject is pressed
+  ---
+  duration_ms: 0.67148
+  type: 'test'
+  ...
+# Subtest: riderCall: success shows the message, refreshes the list once and releases the lock
+ok 199 - riderCall: success shows the message, refreshes the list once and releases the lock
+  ---
+  duration_ms: 0.827885
+  type: 'test'
+  ...
+# Subtest: riderCall: while a request runs ALL buttons of that card are disabled, the clicked one says Working…, and a second click is refused (one request only)
+ok 200 - riderCall: while a request runs ALL buttons of that card are disabled, the clicked one says Working…, and a second click is refused (one request only)
+  ---
+  duration_ms: 9.508281
+  type: 'test'
+  ...
+# Subtest: riderCall: a failure shows the error, restores the buttons and label, does NOT refresh as if it worked, and never touches Firestore
+ok 201 - riderCall: a failure shows the error, restores the buttons and label, does NOT refresh as if it worked, and never touches Firestore
+  ---
+  duration_ms: 1.032593
+  type: 'test'
+  ...
+# Subtest: riderCall: different riders can run at the same time; the lock is per rider
+ok 202 - riderCall: different riders can run at the same time; the lock is per rider
+  ---
+  duration_ms: 1.413997
+  type: 'test'
+  ...
+# Subtest: riderMsg: warns about a live delivery, explains KYC-review outcomes and no-ops
+ok 203 - riderMsg: warns about a live delivery, explains KYC-review outcomes and no-ops
+  ---
+  duration_ms: 1.516651
+  type: 'test'
+  ...
+# Subtest: click: Approve calls ONLY the KYC API (id, 'approve'); the old client transaction is gone; Firestore untouched
+ok 204 - click: Approve calls ONLY the KYC API (id, 'approve'); the old client transaction is gone; Firestore untouched
+  ---
+  duration_ms: 1.767068
+  type: 'test'
+  ...
+# Subtest: click: Reject opens the reason panel; too-short reasons are refused locally; a good reason is sent trimmed; Cancel closes the panel
+ok 205 - click: Reject opens the reason panel; too-short reasons are refused locally; a good reason is sent trimmed; Cancel closes the panel
+  ---
+  duration_ms: 1.608379
+  type: 'test'
+  ...
+# Subtest: click: state buttons call setRiderState with the right action; Block/Set pending/Archive ask for confirmation, declining sends nothing
+ok 206 - click: state buttons call setRiderState with the right action; Block/Set pending/Archive ask for confirmation, declining sends nothing
+  ---
+  duration_ms: 7.062162
+  type: 'test'
+  ...
+# Subtest: click: when the API fails the admin sees the server message, nothing is written anywhere, the list is not refreshed as success
+ok 207 - click: when the API fails the admin sees the server message, nothing is written anywhere, the list is not refreshed as success
+  ---
+  duration_ms: 1.98812
+  type: 'test'
+  ...
+# Subtest: click: double-clicking an action sends ONE request
+ok 208 - click: double-clicking an action sends ONE request
+  ---
+  duration_ms: 1.19002
+  type: 'test'
+  ...
+# Subtest: Review details: shows whether the KYC evidence is complete BEFORE the admin approves
+ok 209 - Review details: shows whether the KYC evidence is complete BEFORE the admin approves
+  ---
+  duration_ms: 2.843217
+  type: 'test'
+  ...
+# Subtest: Review details: images only from in-page data URLs; private-storage KYC is listed but never linked; verification status and rejection reason are shown
+ok 210 - Review details: images only from in-page data URLs; private-storage KYC is listed but never linked; verification status and rejection reason are shown
+  ---
+  duration_ms: 1.288017
+  type: 'test'
+  ...
+# Subtest: audit: no Firestore WRITE remains in the Rider management section except the documented rider-without-login add
+ok 211 - audit: no Firestore WRITE remains in the Rider management section except the documented rider-without-login add
+  ---
+  duration_ms: 0.29881
+  type: 'test'
+  ...
+# Subtest: audit: the Add-rider-with-login flow still goes through /api/create-rider and the riderCode display is kept
+ok 212 - audit: the Add-rider-with-login flow still goes through /api/create-rider and the riderCode display is kept
+  ---
+  duration_ms: 0.118348
+  type: 'test'
+  ...
+# Subtest: authorization: every rider action and the KYC review refuse non-admins and anonymous callers, and change nothing
+ok 213 - authorization: every rider action and the KYC review refuse non-admins and anonymous callers, and change nothing
+  ---
+  duration_ms: 4.32809
+  type: 'test'
+  ...
+# Subtest: authorization: both admin and super_admin are accepted
+ok 214 - authorization: both admin and super_admin are accepted
+  ---
+  duration_ms: 8.667868
+  type: 'test'
+  ...
+# Subtest: legacy block: BLOCKED, forced offline (rider doc + presence), unrelated fields untouched, audited; repeat is a no-op
+ok 215 - legacy block: BLOCKED, forced offline (rider doc + presence), unrelated fields untouched, audited; repeat is a no-op
+  ---
+  duration_ms: 2.331256
+  type: 'test'
+  ...
+# Subtest: legacy unblock of a KYC-verified rider returns to APPROVED (offline), keeps riderCode, audited
+ok 216 - legacy unblock of a KYC-verified rider returns to APPROVED (offline), keeps riderCode, audited
+  ---
+  duration_ms: 2.969737
+  type: 'test'
+  ...
+# Subtest: canonical block/unblock: status suspended/active with mirrors, never online while blocked, ineligible for dispatch
+ok 217 - canonical block/unblock: status suspended/active with mirrors, never online while blocked, ineligible for dispatch
+  ---
+  duration_ms: 4.012816
+  type: 'test'
+  ...
+# Subtest: blocking reports (never cancels) a live delivery and forces the rider offline
+ok 218 - blocking reports (never cancels) a live delivery and forces the rider offline
+  ---
+  duration_ms: 1.021126
+  type: 'test'
+  ...
+# Subtest: unblocking a rider WITHOUT demonstrable KYC returns them to review, never to active (legacy)
+ok 219 - unblocking a rider WITHOUT demonstrable KYC returns them to review, never to active (legacy)
+  ---
+  duration_ms: 1.467277
+  type: 'test'
+  ...
+# Subtest: unblock: legacy rider missing any one KYC element (photo, nidFront, approvedAt, privacy flag) goes to review
+ok 220 - unblock: legacy rider missing any one KYC element (photo, nidFront, approvedAt, privacy flag) goes to review
+  ---
+  duration_ms: 4.964687
+  type: 'test'
+  ...
+# Subtest: unblock (canonical): legacy_unverified -> pending_verification; submitted -> verification_submitted; previously rejected -> rejected
+ok 221 - unblock (canonical): legacy_unverified -> pending_verification; submitted -> verification_submitted; previously rejected -> rejected
+  ---
+  duration_ms: 3.238371
+  type: 'test'
+  ...
+# Subtest: after unblock-to-review the ONLY way back to active is the KYC review (evidence enforced)
+ok 222 - after unblock-to-review the ONLY way back to active is the KYC review (evidence enforced)
+  ---
+  duration_ms: 2.69288
+  type: 'test'
+  ...
+# Subtest: activate/deactivate: the active flag is an operational pause and never grants eligibility
+ok 223 - activate/deactivate: the active flag is an operational pause and never grants eligibility
+  ---
+  duration_ms: 2.126699
+  type: 'test'
+  ...
+# Subtest: activate refuses riders that are not approved or are blocked (activation is not approval)
+ok 224 - activate refuses riders that are not approved or are blocked (activation is not approval)
+  ---
+  duration_ms: 1.116169
+  type: 'test'
+  ...
+# Subtest: canonical deactivate: status stays active, effective eligibility is suspended, and it is NOT reported as drift
+ok 225 - canonical deactivate: status stays active, effective eligibility is suspended, and it is NOT reported as drift
+  ---
+  duration_ms: 1.532746
+  type: 'test'
+  ...
+# Subtest: reopen_review ('Set pending'): legacy active -> PENDING offline; canonical with documents -> submitted and then approvable; without documents -> must resubmit
+ok 226 - reopen_review ('Set pending'): legacy active -> PENDING offline; canonical with documents -> submitted and then approvable; without documents -> must resubmit
+  ---
+  duration_ms: 4.540128
+  type: 'test'
+  ...
+# Subtest: KYC approve with valid legacy evidence: active, riderCode 10001, counter 10002, legacy mirror, audit with the code
+ok 227 - KYC approve with valid legacy evidence: active, riderCode 10001, counter 10002, legacy mirror, audit with the code
+  ---
+  duration_ms: 1.387717
+  type: 'test'
+  ...
+# Subtest: KYC approve WITHOUT the required evidence fails and writes nothing (no counter, no code, no audit)
+ok 228 - KYC approve WITHOUT the required evidence fails and writes nothing (no counter, no code, no audit)
+  ---
+  duration_ms: 2.641663
+  type: 'test'
+  ...
+# Subtest: KYC reject with a meaningful reason: REJECTED, reason stored on the rider and in the audit event
+ok 229 - KYC reject with a meaningful reason: REJECTED, reason stored on the rider and in the audit event
+  ---
+  duration_ms: 1.76244
+  type: 'test'
+  ...
+# Subtest: KYC reject refuses missing or meaningless reasons
+ok 230 - KYC reject refuses missing or meaningless reasons
+  ---
+  duration_ms: 0.914826
+  type: 'test'
+  ...
+# Subtest: riderCode: sequential approvals get 10001, 10002 …; existing codes are kept; a configured counter is honoured
+ok 231 - riderCode: sequential approvals get 10001, 10002 …; existing codes are kept; a configured counter is honoured
+  ---
+  duration_ms: 3.851914
+  type: 'test'
+  ...
+# Subtest: riderCode: three concurrent approvals of different riders get three DIFFERENT codes (no duplicates)
+ok 232 - riderCode: three concurrent approvals of different riders get three DIFFERENT codes (no duplicates)
+  ---
+  duration_ms: 2.789997
+  type: 'test'
+  ...
+# Subtest: duplicate approval: the second request is refused (409), the code and counter do not change, one audit event
+ok 233 - duplicate approval: the second request is refused (409), the code and counter do not change, one audit event
+  ---
+  duration_ms: 0.73845
+  type: 'test'
+  ...
+# Subtest: concurrent duplicate approval of the SAME rider: exactly one succeeds, the counter advances once
+ok 234 - concurrent duplicate approval of the SAME rider: exactly one succeeds, the counter advances once
+  ---
+  duration_ms: 0.965552
+  type: 'test'
+  ...
+# Subtest: state actions are idempotent under concurrency: simultaneous block requests write and audit once
+ok 235 - state actions are idempotent under concurrency: simultaneous block requests write and audit once
+  ---
+  duration_ms: 1.430581
+  type: 'test'
+  ...
+# Subtest: archive: soft delete keeps the record, KYC evidence and history; rider becomes ineligible and offline
+ok 236 - archive: soft delete keeps the record, KYC evidence and history; rider becomes ineligible and offline
+  ---
+  duration_ms: 1.42312
+  type: 'test'
+  ...
+# Subtest: archive is refused while the rider has a live delivery (assignment) or a live legacy order
+ok 237 - archive is refused while the rider has a live delivery (assignment) or a live legacy order
+  ---
+  duration_ms: 2.535013
+  type: 'test'
+  ...
+# Subtest: archived riders cannot be unblocked/activated; restore only un-hides, the rider stays blocked until an explicit unblock (with KYC rule)
+ok 238 - archived riders cannot be unblocked/activated; restore only un-hides, the rider stays blocked until an explicit unblock (with KYC rule)
+  ---
+  duration_ms: 2.469204
+  type: 'test'
+  ...
+# Subtest: riders without an app login: deactivate/activate/archive/restore work; login-only actions say so; no login fields are invented
+ok 239 - riders without an app login: deactivate/activate/archive/restore work; login-only actions say so; no login fields are invented
+  ---
+  duration_ms: 2.798329
+  type: 'test'
+  ...
+# Subtest: hard deletion is not offered: 'delete' is an invalid action and no record or subcollection is ever removed
+ok 240 - hard deletion is not offered: 'delete' is an invalid action and no record or subcollection is ever removed
+  ---
+  duration_ms: 2.469985
+  type: 'test'
+  ...
+# Subtest: missing rider: every action and the KYC review answer 404 RIDER_NOT_FOUND and write nothing
+ok 241 - missing rider: every action and the KYC review answer 404 RIDER_NOT_FOUND and write nothing
+  ---
+  duration_ms: 0.590288
+  type: 'test'
+  ...
+# Subtest: invalid input: bad ids, bodies, actions and extra fields are 400 and change nothing
+ok 242 - invalid input: bad ids, bodies, actions and extra fields are 400 and change nothing
+  ---
+  duration_ms: 0.586241
+  type: 'test'
+  ...
+# Subtest: a failed commit leaves no partial state (block writes rider, presence and audit atomically)
+ok 243 - a failed commit leaves no partial state (block writes rider, presence and audit atomically)
+  ---
+  duration_ms: 1.324983
+  type: 'test'
+  ...
+# Subtest: effective-state helper still fails closed for undeclared drift (Phase 11 behaviour preserved)
+ok 244 - effective-state helper still fails closed for undeclared drift (Phase 11 behaviour preserved)
+  ---
+  duration_ms: 0.111568
+  type: 'test'
+  ...
+# Subtest: candidate planner fails closed when pickup GPS is absent
+ok 245 - candidate planner fails closed when pickup GPS is absent
+  ---
+  duration_ms: 1.087936
+  type: 'test'
+  ...
+# Subtest: candidate planner excludes unapproved, stale, busy and pending-offer riders
+ok 246 - candidate planner excludes unapproved, stale, busy and pending-offer riders
+  ---
+  duration_ms: 1.001116
+  type: 'test'
+  ...
+# Subtest: candidate planner enforces service area and radius, then ranks distance and workload
+ok 247 - candidate planner enforces service area and radius, then ranks distance and workload
+  ---
+  duration_ms: 0.336546
+  type: 'test'
+  ...
+# Subtest: candidate planner never offers again to the previous rider in the same retry cycle
+ok 248 - candidate planner never offers again to the previous rider in the same retry cycle
+  ---
+  duration_ms: 0.234653
+  type: 'test'
+  ...
+# Subtest: Haversine distance is zero for identical coordinates
+ok 249 - Haversine distance is zero for identical coordinates
+  ---
+  duration_ms: 0.098898
+  type: 'test'
+  ...
+# Subtest: Phase 13: dispatch settings are admin-only and return safe defaults
+ok 250 - Phase 13: dispatch settings are admin-only and return safe defaults
+  ---
+  duration_ms: 4.812178
+  type: 'test'
+  ...
+# Subtest: Phase 13: admin can update capacity and timeout; partial update preserves other settings and audits
+ok 251 - Phase 13: admin can update capacity and timeout; partial update preserves other settings and audits
+  ---
+  duration_ms: 4.641601
+  type: 'test'
+  ...
+# Subtest: Phase 13: dispatch settings reject invalid capacity, timeout, and unknown fields
+ok 252 - Phase 13: dispatch settings reject invalid capacity, timeout, and unknown fields
+  ---
+  duration_ms: 0.451499
+  type: 'test'
+  ...
+# Subtest: Phase 13B: offer expiry defaults to the approved 20 seconds
+ok 253 - Phase 13B: offer expiry defaults to the approved 20 seconds
+  ---
+  duration_ms: 0.967345
+  type: 'test'
+  ...
+# Subtest: Phase 13B: offer expiry follows Admin-configured timeout
+ok 254 - Phase 13B: offer expiry follows Admin-configured timeout
+  ---
+  duration_ms: 0.16568
+  type: 'test'
+  ...
+# Subtest: Phase 13B: invalid timeout safely falls back to 20 seconds
+ok 255 - Phase 13B: invalid timeout safely falls back to 20 seconds
+  ---
+  duration_ms: 0.164628
+  type: 'test'
+  ...
+# Subtest: merchant dispatch pickup resolves only from explicit branch canonical GPS
+ok 256 - merchant dispatch pickup resolves only from explicit branch canonical GPS
+  ---
+  duration_ms: 1.038312
+  type: 'test'
+  ...
+# Subtest: legacy parcel and food pickup resolve only from explicit canonical GPS
+ok 257 - legacy parcel and food pickup resolve only from explicit canonical GPS
+  ---
+  duration_ms: 0.13954
+  type: 'test'
+  ...
+# Subtest: address-only legacy and merchant records fail closed
+ok 258 - address-only legacy and merchant records fail closed
+  ---
+  duration_ms: 0.99032
+  type: 'test'
+  ...
+# Subtest: unsupported source and invalid coordinates are rejected
+ok 259 - unsupported source and invalid coordinates are rejected
+  ---
+  duration_ms: 0.471118
+  type: 'test'
+  ...
+# Subtest: Phase 13C: due offer expires, releases both locks and creates durable reassignment job
+ok 260 - Phase 13C: due offer expires, releases both locks and creates durable reassignment job
+  ---
+  duration_ms: 5.588345
+  type: 'test'
+  ...
+# Subtest: Phase 13C: future offers are not modified
+ok 261 - Phase 13C: future offers are not modified
+  ---
+  duration_ms: 0.358429
+  type: 'test'
+  ...
+# Subtest: Phase 13C: repeated sweeps do not expire or enqueue the same offer twice
+ok 262 - Phase 13C: repeated sweeps do not expire or enqueue the same offer twice
+  ---
+  duration_ms: 2.072527
+  type: 'test'
+  ...
+# Subtest: admin can save canonical GPS and an active configured service area for a legacy order
+ok 263 - admin can save canonical GPS and an active configured service area for a legacy order
+  ---
+  duration_ms: 3.771052
+  type: 'test'
+  ...
+# Subtest: admin can save branch pickup GPS without a service area
+ok 264 - admin can save branch pickup GPS without a service area
+  ---
+  duration_ms: 0.254433
+  type: 'test'
+  ...
+# Subtest: non-admin users cannot change pickup GPS
+ok 265 - non-admin users cannot change pickup GPS
+  ---
+  duration_ms: 1.145644
+  type: 'test'
+  ...
+# Subtest: invalid GPS and unknown service area are rejected without writes
+ok 266 - invalid GPS and unknown service area are rejected without writes
+  ---
+  duration_ms: 0.354173
+  type: 'test'
+  ...
+# Subtest: legacy pickup GPS cannot be changed after assignment or terminal status
+ok 267 - legacy pickup GPS cannot be changed after assignment or terminal status
+  ---
+  duration_ms: 0.297047
+  type: 'test'
+  ...
+# Subtest: Admin navigation exposes the Pickup GPS editor view
+ok 268 - Admin navigation exposes the Pickup GPS editor view
+  ---
+  duration_ms: 0.680844
+  type: 'test'
+  ...
+# Subtest: Pickup editor provides target, coordinates, service area and map selection
+ok 269 - Pickup editor provides target, coordinates, service area and map selection
+  ---
+  duration_ms: 0.285199
+  type: 'test'
+  ...
+# Subtest: Pickup editor saves only through the server-authoritative Admin API
+ok 270 - Pickup editor saves only through the server-authoritative Admin API
+  ---
+  duration_ms: 0.237037
+  type: 'test'
+  ...
+# Subtest: Phase 13J: timeout retry does not dispatch while Admin has auto dispatch disabled
+ok 271 - Phase 13J: timeout retry does not dispatch while Admin has auto dispatch disabled
+  ---
+  duration_ms: 1.059684
+  type: 'test'
+  ...
+# Subtest: Phase 13J: no eligible rider moves retry job to Admin queue, never creates an offer
+ok 272 - Phase 13J: no eligible rider moves retry job to Admin queue, never creates an offer
+  ---
+  duration_ms: 0.618951
+  type: 'test'
+  ...
+# Subtest: Phase 13J: commits a retry offer only after transaction revalidation
+ok 273 - Phase 13J: commits a retry offer only after transaction revalidation
+  ---
+  duration_ms: 4.141709
+  type: 'test'
+  ...
+# Subtest: Phase 13K: first-attempt queued delivery is offered from the atomic initial dispatch job
+ok 274 - Phase 13K: first-attempt queued delivery is offered from the atomic initial dispatch job
+  ---
+  duration_ms: 0.456717
+  type: 'test'
+  ...
+# Subtest: Firestore values encode and decode nested data
+ok 275 - Firestore values encode and decode nested data
+  ---
+  duration_ms: 1.40306
+  type: 'test'
+  ...
+# Subtest: rejects malformed Firestore document paths
+ok 276 - rejects malformed Firestore document paths
+  ---
+  duration_ms: 0.723539
+  type: 'test'
+  ...
+# Subtest: Firestore update masks quote literal field names
+ok 277 - Firestore update masks quote literal field names
+  ---
+  duration_ms: 0.373642
+  type: 'test'
+  ...
+# Subtest: Firestore client reads document and decodes fields
+ok 278 - Firestore client reads document and decodes fields
+  ---
+  duration_ms: 17.684559
+  type: 'test'
+  ...
+# Subtest: repository create, update and delete use Firestore preconditions
+ok 279 - repository create, update and delete use Firestore preconditions
+  ---
+  duration_ms: 0.431699
+  type: 'test'
+  ...
+# Subtest: transaction commits writes after reads
+ok 280 - transaction commits writes after reads
+  ---
+  duration_ms: 0.408825
+  type: 'test'
+  ...
+# Subtest: transaction enforces reads before writes
+ok 281 - transaction enforces reads before writes
+  ---
+  duration_ms: 0.375505
+  type: 'test'
+  ...
+# Subtest: transaction retries an ABORTED commit
+ok 282 - transaction retries an ABORTED commit
+  ---
+  duration_ms: 0.278499
+  type: 'test'
+  ...
+# Subtest: idempotency stores result in the same transaction and replays completed result
+ok 283 - idempotency stores result in the same transaction and replays completed result
+  ---
+  duration_ms: 6.971375
+  type: 'test'
+  ...
+# Subtest: idempotency rejects reuse of the same key with a different request hash
+ok 284 - idempotency rejects reuse of the same key with a different request hash
+  ---
+  duration_ms: 1.966157
+  type: 'test'
+  ...
+# Subtest: audit event redacts sensitive metadata and writes create-only
+ok 285 - audit event redacts sensitive metadata and writes create-only
+  ---
+  duration_ms: 0.866163
+  type: 'test'
+  ...
+# Subtest: public database errors never expose upstream details
+ok 286 - public database errors never expose upstream details
+  ---
+  duration_ms: 0.134072
+  type: 'test'
+  ...
+# Subtest: profile defaults safely when no profile exists
+ok 287 - profile defaults safely when no profile exists
+  ---
+  duration_ms: 1.152463
+  type: 'test'
+  ...
+# Subtest: profile update only permits allowlisted fields and persists audit event
+ok 288 - profile update only permits allowlisted fields and persists audit event
+  ---
+  duration_ms: 3.113172
+  type: 'test'
+  ...
+# Subtest: merchant registration creates merchant and owner membership transactionally
+ok 289 - merchant registration creates merchant and owner membership transactionally
+  ---
+  duration_ms: 0.581725
+  type: 'test'
+  ...
+# Subtest: merchant registration rejects unsupported types and missing idempotency
+ok 290 - merchant registration rejects unsupported types and missing idempotency
+  ---
+  duration_ms: 0.493502
+  type: 'test'
+  ...
+# Subtest: verification requires merchant owner and private merchant storage path
+ok 291 - verification requires merchant owner and private merchant storage path
+  ---
+  duration_ms: 0.734675
+  type: 'test'
+  ...
+# Subtest: branch creation is blocked until merchant activation
+ok 292 - branch creation is blocked until merchant activation
+  ---
+  duration_ms: 0.334643
+  type: 'test'
+  ...
+# Subtest: staff creation fails closed without trusted UID verification
+ok 293 - staff creation fails closed without trusted UID verification
+  ---
+  duration_ms: 0.298128
+  type: 'test'
+  ...
+# Subtest: branch creation enforces active staff membership permission
+ok 294 - branch creation enforces active staff membership permission
+  ---
+  duration_ms: 0.19262
+  type: 'test'
+  ...
+# Subtest: merchant owner can deactivate staff membership with an audit record
+ok 295 - merchant owner can deactivate staff membership with an audit record
+  ---
+  duration_ms: 0.656377
+  type: 'test'
+  ...
+# Subtest: merchant owner can add a verified user with a restricted staff role
+ok 296 - merchant owner can add a verified user with a restricted staff role
+  ---
+  duration_ms: 0.835257
+  type: 'test'
+  ...
+# Subtest: merchant branch pickup GPS can be set only by owner/branch manager and writes audit
+ok 297 - merchant branch pickup GPS can be set only by owner/branch manager and writes audit
+  ---
+  duration_ms: 0.643528
+  type: 'test'
+  ...
+# Subtest: merchant branch pickup GPS rejects cross-merchant, unauthorized, invalid and inactive service area
+ok 298 - merchant branch pickup GPS rejects cross-merchant, unauthorized, invalid and inactive service area
+  ---
+  duration_ms: 0.539561
+  type: 'test'
+  ...
+# Subtest: category validation accepts supported dynamic taxonomy and rejects unknown type
+ok 299 - category validation accepts supported dynamic taxonomy and rejects unknown type
+  ---
+  duration_ms: 1.504903
+  type: 'test'
+  ...
+# Subtest: product validation requires integer-independent finite price and BDT currency
+ok 300 - product validation requires integer-independent finite price and BDT currency
+  ---
+  duration_ms: 0.410758
+  type: 'test'
+  ...
+# Subtest: variant and inventory validators reject unsafe values
+ok 301 - variant and inventory validators reject unsafe values
+  ---
+  duration_ms: 0.359241
+  type: 'test'
+  ...
+# Subtest: category creation is restricted to catalog admins and writes audit
+ok 302 - category creation is restricted to catalog admins and writes audit
+  ---
+  duration_ms: 7.857008
+  type: 'test'
+  ...
+# Subtest: product creation requires active merchant, owned branch, active category and idempotency
+ok 303 - product creation requires active merchant, owned branch, active category and idempotency
+  ---
+  duration_ms: 1.126144
+  type: 'test'
+  ...
+# Subtest: product creation rejects cross-merchant branch and inactive category
+ok 304 - product creation rejects cross-merchant branch and inactive category
+  ---
+  duration_ms: 0.651921
+  type: 'test'
+  ...
+# Subtest: product list checks merchant ownership before returning records
+ok 305 - product list checks merchant ownership before returning records
+  ---
+  duration_ms: 0.578089
+  type: 'test'
+  ...
+# Subtest: variant creation requires parent product ownership and persists audit
+ok 306 - variant creation requires parent product ownership and persists audit
+  ---
+  duration_ms: 0.926774
+  type: 'test'
+  ...
+# Subtest: inventory adjustment updates stock and creates immutable movement record
+ok 307 - inventory adjustment updates stock and creates immutable movement record
+  ---
+  duration_ms: 1.330992
+  type: 'test'
+  ...
+# Subtest: inventory cannot reduce on-hand below reserved stock
+ok 308 - inventory cannot reduce on-hand below reserved stock
+  ---
+  duration_ms: 1.46263
+  type: 'test'
+  ...
+# Subtest: merchant cannot modify another merchant product
+ok 309 - merchant cannot modify another merchant product
+  ---
+  duration_ms: 0.519141
+  type: 'test'
+  ...
+# Subtest: product archive is soft-delete and keeps the document
+ok 310 - product archive is soft-delete and keeps the document
+  ---
+  duration_ms: 0.355034
+  type: 'test'
+  ...
+# Subtest: menu create rejects products from another branch
+ok 311 - menu create rejects products from another branch
+  ---
+  duration_ms: 0.997651
+  type: 'test'
+  ...
+# Subtest: Firestore list uses structured equality query and decodes documents
+ok 312 - Firestore list uses structured equality query and decodes documents
+  ---
+  duration_ms: 16.295489
+  type: 'test'
+  ...
+# Subtest: customers can only browse active available products from active merchant branches
+ok 313 - customers can only browse active available products from active merchant branches
+  ---
+  duration_ms: 0.995197
+  type: 'test'
+  ...
+# Subtest: inventory adjustment requires an idempotency key
+ok 314 - inventory adjustment requires an idempotency key
+  ---
+  duration_ms: 0.195965
+  type: 'test'
+  ...
+# Subtest: menu creation persists a branch-scoped menu
+ok 315 - menu creation persists a branch-scoped menu
+  ---
+  duration_ms: 2.937398
+  type: 'test'
+  ...
+# Subtest: order validation merges duplicate lines and rejects client price tampering
+ok 316 - order validation merges duplicate lines and rejects client price tampering
+  ---
+  duration_ms: 1.532174
+  type: 'test'
+  ...
+# Subtest: merchant decision validation requires rejection reason
+ok 317 - merchant decision validation requires rejection reason
+  ---
+  duration_ms: 0.232169
+  type: 'test'
+  ...
+# Subtest: create order uses server catalog price, splits merchant orders and reserves stock
+ok 318 - create order uses server catalog price, splits merchant orders and reserves stock
+  ---
+  duration_ms: 2.937908
+  type: 'test'
+  ...
+# Subtest: create order requires idempotency and active product, merchant and branch
+ok 319 - create order requires idempotency and active product, merchant and branch
+  ---
+  duration_ms: 0.674044
+  type: 'test'
+  ...
+# Subtest: create order rejects insufficient stock and mixed currency
+ok 320 - create order rejects insufficient stock and mixed currency
+  ---
+  duration_ms: 0.535626
+  type: 'test'
+  ...
+# Subtest: multi-vendor order groups items by merchant and accepts each merchant separately
+ok 321 - multi-vendor order groups items by merchant and accepts each merchant separately
+  ---
+  duration_ms: 1.5027
+  type: 'test'
+  ...
+# Subtest: merchant cannot decide another merchant order
+ok 322 - merchant cannot decide another merchant order
+  ---
+  duration_ms: 0.565881
+  type: 'test'
+  ...
+# Subtest: customer can only read own order and list is customer scoped
+ok 323 - customer can only read own order and list is customer scoped
+  ---
+  duration_ms: 0.896448
+  type: 'test'
+  ...
+# Subtest: merchant order list enforces owner/staff scope
+ok 324 - merchant order list enforces owner/staff scope
+  ---
+  duration_ms: 0.722497
+  type: 'test'
+  ...
+# Subtest: customer cancellation releases stock reservations and closes merchant suborders
+ok 325 - customer cancellation releases stock reservations and closes merchant suborders
+  ---
+  duration_ms: 0.856768
+  type: 'test'
+  ...
+# Subtest: cancellation is rejected after merchant confirmation
+ok 326 - cancellation is rejected after merchant confirmation
+  ---
+  duration_ms: 0.473943
+  type: 'test'
+  ...
+# Subtest: merchant rejection cancels sibling merchant orders and releases all reserved stock
+ok 327 - merchant rejection cancels sibling merchant orders and releases all reserved stock
+  ---
+  duration_ms: 0.724099
+  type: 'test'
+  ...
+# Subtest: order type validation prevents mixing physical and food products
+ok 328 - order type validation prevents mixing physical and food products
+  ---
+  duration_ms: 0.223807
+  type: 'test'
+  ...
+# Subtest: staff with read-only order permission cannot accept or reject orders
+ok 329 - staff with read-only order permission cannot accept or reject orders
+  ---
+  duration_ms: 0.46588
+  type: 'test'
+  ...
+# Subtest: order event history is visible only to the owning customer
+ok 330 - order event history is visible only to the owning customer
+  ---
+  duration_ms: 0.364168
+  type: 'test'
+  ...
+# Subtest: order uses variant price snapshot instead of parent product price
+ok 331 - order uses variant price snapshot instead of parent product price
+  ---
+  duration_ms: 0.277467
+  type: 'test'
+  ...
+1..331
+# tests 331
+# suites 0
+# pass 329
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 3431.023694

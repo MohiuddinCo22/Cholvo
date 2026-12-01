@@ -1,0 +1,17 @@
+{
+  "name": "cholvo-platform",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "check": "node scripts/run-project-command.mjs check",
+    "build": "node scripts/run-project-command.mjs build",
+    "install:all": "node scripts/run-project-command.mjs install",
+    "test:emulator": "node scripts/run-project-command.mjs test:emulator",
+    "admin:preview": "node scripts/serve-admin-preview.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

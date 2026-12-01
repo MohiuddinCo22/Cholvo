@@ -1,0 +1,12 @@
+name = "cholvo-dispatch-timeout-scheduler"
+main = "index.js"
+compatibility_date = "2026-11-28"
+
+[triggers]
+# Cloudflare Cron is a watchdog cadence, not a precise 20-second timer.
+crons = ["* * * * *"]
+
+# Configure these as Worker secrets/vars in the Cloudflare dashboard:
+# FIREBASE_PROJECT_ID
+# FIREBASE_SERVICE_ACCOUNT_JSON (secret; needs Firestore access and FCM HTTP v1 send permission)
+# Enable the Firebase Cloud Messaging API for the same project.

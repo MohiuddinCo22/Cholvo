@@ -1,0 +1,46 @@
+name: CHOLVO quality checks
+
+on:
+  push:
+    branches:
+      - staging/cors-fix
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cholvo-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package.json
+            customer-app/package.json
+            merchant-app/package.json
+            rider-app/package.json
+
+      - name: Install project dependencies
+        run: npm run install:all
+
+      - name: Run available unit tests
+        run: npm test
+
+      - name: Run backend source and static checks
+        run: npm run check
+
+      - name: Build Customer, Merchant and Rider apps
+        run: npm run build

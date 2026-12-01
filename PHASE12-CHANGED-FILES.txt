@@ -1,0 +1,12 @@
+A  080c213ce03d670beae773d12c4edd895580b9e2a63e4e78e7405424b7bf9245  CHOLVO-phase12-rider-admin-report.md
+A  635c08c1345da01ff5d56a370e28c100c4a817fc344945ce73f357b08981aed3  PHASE12-AUDIT.md
+A  cd84ecd35e1299b1cdc13d9f63811b73d765c9b5fac920d1b3a663c826334e9a  backend/functions/_shared/admin/riders.js
+M  1b3d37f413cf795c9743cd82c389f908ae12a6e7fd96c05422ff3af3dc02aa1e  backend/functions/_shared/compat/legacy-schema.js
+M  28925cdc835ad519e223bb1e6f64e143fc2b0e23c8fb837a26d255cade10426b  backend/functions/_shared/logistics/service.js
+A  4a9b055cadc1298605dc001031c14505225210bda0ac063f0da3fe920b4e0c0f  backend/functions/api/admin/riders/[riderUid]/status.js
+M  d67c76eb473f2243dc8339341c4e1951befc21dc861dd6693d428d36ea60ae36  backend/tests/phase11-routes.test.js
+A  588a0c8dcbe89d60d4e486a84a760fb173170d7ddebd10af6795e5fb6a368b7c  backend/tests/phase12-admin-api-adapter.test.js
+A  7e062530c071baed2ea620cd726ad8badd2c6d749074aa6261ba1e574ecf57c2  backend/tests/phase12-admin-ui.test.js
+A  571568b568b1f737ebfc1bafb1adaa231acba4db5b4d8cd55a02a059cf5e9e99  backend/tests/phase12-rider-admin.test.js
+M  5b84b9a128718ba6a46890a51b8a7a5db2539552bf91ad25b0875b3bdec2547b  website/admin-api.js
+M  923937a658bf8563805d7c97f916598423046d0f1c9a0f19c4859c4354d4b8e2  website/admin.html

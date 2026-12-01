@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Cholvo Admin</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B2A5B;--deep:#071A3A;--orange:#F58220;--ink:#12233F;--mist:#F3F6FB;--line:#DCE3EF}
+*{box-sizing:border-box;margin:0}
+body{font-family:Outfit,system-ui,sans-serif;color:var(--ink);background:var(--mist);line-height:1.45}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+[hidden]{display:none!important}
+.top{background:var(--navy);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.top b{font-size:1.1rem}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--orange);color:#00000}
+.btn.g{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+.btn.r{background:#C62828}
+.btn:disabled{opacity:.5}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.login{max-width:380px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:12px}
+.login h1{color:var(--navy);font-size:1.5rem}
+label{font-weight:600;font-size:.9rem;display:block;margin-bottom:4px}
+input,select{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;border:0;padding:11px;border-radius:10px;font-weight:700;background:#fff;color:#4B5B77;cursor:pointer}
+.tabs button.on{background:var(--navy);color:#fff}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+@media(min-width:600px){.tools{grid-template-columns:2fr 1fr auto}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tn{font-weight:800;color:var(--navy);font-size:1.05rem}
+.stat{background:#FFE9D2;color:#B85A00;padding:3px 11px;border-radius:999px;font-size:.82rem;font-weight:700}
+.stat.Delivered{background:#DDF3E1;color:#1B6B2F}
+.stat.Cancelled{background:#FDE3E1;color:#B3261E}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:3px 10px;margin:10px 0;font-size:.92rem}
+.kv span:nth-child(odd){color:#6B7A94}
+.kv span:nth-child(even){word-break:break-word}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{flex:1;min-width:110px;padding:9px 6px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:600;cursor:pointer;font-size:.85rem}
+.acts button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
+.acts button.cancel{color:#B3261E;border-color:#F3B8B3}
+.acts button.cancel.cur{background:#C62828;color:#fff;border-color:#C62828}
+.msg{text-align:center;color:#6B7A94;padding:30px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:12px;display:none;z-index:9;max-width:90%}
+.err{color:#C62828;font-size:.9rem}
+.tabs button{padding:11px 4px;font-size:.85rem}
+textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-family:ui-monospace,Menlo,monospace;font-size:.8rem}
+.cred{background:#DDF3E1;border-color:#9ad3a6;white-space:pre-wrap;word-break:break-word}
+.pw{display:flex;gap:6px;margin-top:10px}
+.pw input{flex:1}
+.hint{font-size:.8rem;color:#6B7A94;margin-top:6px}
+/* side menu */
+.menuBtn{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;width:40px;height:38px;font-size:1.3rem;cursor:pointer}
+.top{justify-content:flex-start}.top b{flex:1}
+.side{position:fixed;left:0;top:0;bottom:0;width:272px;max-width:86vw;background:#fff;border-right:1px solid var(--line);z-index:30;transform:translateX(-102%);transition:transform .2s;display:flex;flex-direction:column;overflow-y:auto}
+.side.open{transform:none;box-shadow:0 0 40px rgba(7,26,58,.25)}
+.scrim{position:fixed;inset:0;background:rgba(7,26,58,.45);z-index:25}
+.prof{display:flex;align-items:center;gap:12px;padding:18px 16px 10px}
+.av{width:46px;height:46px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:1.2rem;flex:0 0 auto}
+.prof b{display:block;color:var(--navy);font-size:1.05rem}.prof small{color:#6B7A94;word-break:break-all}
+.sbtn{margin:0 16px 8px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:600;cursor:pointer;color:var(--navy);text-align:left}
+#pwf{margin:0 16px 10px;display:grid;gap:8px;padding:12px;background:var(--mist);border-radius:12px}
+#nav{padding:6px 10px;display:grid;gap:4px;border-top:1px solid var(--line);margin-top:6px}
+#nav button{border:0;background:none;text-align:left;padding:12px 12px;border-radius:10px;font-weight:600;color:#4B5B77;cursor:pointer;font-size:.98rem}
+#nav button.on{background:var(--navy);color:#fff}
+#nav .sep{margin:8px 12px 2px;font-size:.72rem;letter-spacing:.08em;color:#8A94A6;font-weight:700}
+.sfoot{margin-top:auto;padding:14px 16px 40px;display:grid;gap:8px;border-top:1px solid var(--line)}
+@media(min-width:900px){.menuBtn{display:none}.scrim{display:none!important}.side{transform:none;top:58px;box-shadow:none}.wrap{margin:0 0 0 272px;max-width:none;padding:22px 30px}}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(3,1fr)}}
+.stat2{text-align:center;margin:0}.stat2 b{display:block;font-size:1.9rem;color:var(--navy)}.stat2 small{color:#6B7A94}
+.bnrow{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start}
+.bnrow img{width:150px;height:62px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--mist)}
+.bnmiss{width:150px;height:62px;border-radius:8px;border:1px dashed #C62828;color:#C62828;font-size:.72rem;display:grid;place-items:center;text-align:center;padding:4px}
+.bnprev{width:100%;max-width:420px;border-radius:10px;border:1px solid var(--line);margin-top:8px}
+.note{background:#FFF4E5;border:1px solid #F2C27B;border-radius:12px;padding:12px;font-size:.9rem;margin-bottom:12px}
+#pickupMap{height:340px;width:100%;border-radius:12px;border:1px solid var(--line);z-index:1}.pickup-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pickup-grid .full{grid-column:1/-1}@media(max-width:520px){.pickup-grid{grid-template-columns:1fr}}
+
+/* CHOLVO Admin — visual refresh (presentation only; existing IDs and behavior preserved) */
+:root{
+ --navy:#102B55;--deep:#091D3B;--orange:#F58220;--ink:#172B4D;
+ --mist:#F4F7FC;--line:#E4EAF3;--muted:#71809A;--surface:#FFFFFF;
+ --shadow:0 8px 26px rgba(16,43,85,.07);--radius:16px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--mist);color:var(--ink);font-family:Outfit,Inter,system-ui,sans-serif}
+.top{min-height:66px;padding:12px 24px;background:linear-gradient(110deg,#0A2042,#153C70);box-shadow:0 4px 18px rgba(9,29,59,.14)}
+.top b{font-size:1.12rem;letter-spacing:.01em}
+.menuBtn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);transition:.2s}
+.menuBtn:hover{background:rgba(255,255,255,.2)}
+.side{background:linear-gradient(180deg,#0B2348 0%,#102F5C 100%);border:0;color:#fff}
+.prof{padding:22px 18px 16px}
+.av{background:linear-gradient(135deg,#F58220,#FFB15C);color:#102B55;box-shadow:0 5px 14px rgba(245,130,32,.25)}
+.prof b{color:#fff;font-size:1rem}
+.prof small{color:#B9C8DE;font-size:.76rem}
+.sbtn{margin:0 14px 10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#EAF1FB;transition:.2s}
+.sbtn:hover{background:rgba(255,255,255,.15)}
+#pwf{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+#nav{border-top:1px solid rgba(255,255,255,.13);gap:5px;padding:14px 12px}
+#nav button{color:#D0DCEE;font-size:.91rem;padding:11px 13px;border-radius:11px;transition:background .18s,color .18s,transform .18s}
+#nav button:hover{background:rgba(255,255,255,.1);color:#fff;transform:translateX(2px)}
+#nav button.on{background:linear-gradient(100deg,#F58220,#FF9B3D);color:#142B4D;box-shadow:0 5px 14px rgba(245,130,32,.2)}
+#nav .sep{color:#8FA6C5;margin:13px 12px 5px}
+.sfoot{border-top:1px solid rgba(255,255,255,.13);padding:14px 16px 24px}
+.sfoot .btn.g{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#EAF1FB}
+.sfoot .btn.g:hover{background:rgba(255,255,255,.16)}
+.wrap{padding:28px 32px 48px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:19px;margin-bottom:16px;box-shadow:var(--shadow)}
+.head{gap:12px}
+.tn{color:var(--navy);font-size:1.08rem}
+.btn{background:var(--orange);color:#172B4D;border-radius:11px;padding:10px 16px;box-shadow:0 3px 9px rgba(245,130,32,.13);transition:transform .16s,box-shadow .16s,filter .16s}
+.btn:hover{filter:brightness(1.03);transform:translateY(-1px);box-shadow:0 6px 14px rgba(245,130,32,.2)}
+.btn.g{background:#fff;color:var(--navy);border:1px solid #D9E2EF;box-shadow:none}
+.btn.g:hover{background:#F7F9FC;box-shadow:0 4px 10px rgba(16,43,85,.07)}
+.btn.r{background:#C83B3B;color:#fff}
+input,select,textarea{border:1px solid #D9E2EF;border-radius:11px;padding:11px 13px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:#6D93C7;box-shadow:0 0 0 3px rgba(68,119,184,.12)}
+label{color:#344967;font-size:.86rem}
+.hint{color:var(--muted);line-height:1.55}
+.note{border:1px solid #F4D29E;background:#FFF8EC;color:#77501D;border-radius:14px;padding:14px 16px}
+.stats{gap:14px;margin:0 0 18px}
+.stat2{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px 14px;box-shadow:var(--shadow)}
+.stat2 b{font-size:2rem;letter-spacing:-.03em}
+.stat2 small{color:var(--muted);font-weight:600}
+.tabs{gap:8px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);border-radius:11px;padding:10px 14px}
+.tabs button.on{background:var(--navy);border-color:var(--navy);box-shadow:0 4px 10px rgba(16,43,85,.14)}
+.tools{gap:10px;margin-bottom:16px}
+.acts{gap:8px}
+.acts button{border-radius:10px;border-color:#DCE4EF;transition:.16s}
+.acts button:hover{border-color:#9CB2D0;background:#F7F9FC}
+.acts button.cur{background:var(--navy);border-color:var(--navy);color:#fff}
+.acts button.cancel.cur{background:#C83B3B;border-color:#C83B3B}
+.stat{background:#FFF0DF;color:#A9580C;padding:5px 11px}
+.stat.Delivered{background:#E2F5E8;color:#217442}
+.stat.Cancelled{background:#FDE9E8;color:#B3261E}
+.kv{row-gap:6px}
+.kv span:nth-child(odd){color:var(--muted)}
+.msg{color:var(--muted)}
+.toast{background:#102B55;box-shadow:0 8px 24px rgba(9,29,59,.22)}
+.login{margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:0 18px 55px rgba(16,43,85,.12)}
+.login h1{font-size:1.7rem;letter-spacing:-.03em}
+#pickupMap{border-radius:14px;overflow:hidden}
+.bnrow img,.bnmiss{border-radius:10px}
+@media(min-width:900px){
+ .top{padding-left:296px}
+ .wrap{margin-left:272px;padding:30px 34px 54px}
+ .side{top:66px;width:272px}
+}
+@media(max-width:899px){
+ .wrap{padding:18px 14px 36px}
+ .top{padding:11px 15px}
+ .side{width:286px;max-width:88vw}
+ .card{padding:15px}
+ .stats{gap:10px}
+}
+@media(max-width:520px){
+ .stat2{padding:14px 10px}
+ .stat2 b{font-size:1.55rem}
+ .tools{grid-template-columns:1fr}
+ .tools>*{min-width:0}
+ .head{align-items:flex-start}
+ .acts button{min-width:calc(50% - 6px)}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+/* CHOLVO dashboard layout v2 */
+.dash-welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:4px 0 30px;padding:28px 30px;border-radius:22px;background:linear-gradient(115deg,#0A2042 0%,#164477 68%,#20598A 100%);color:#fff;box-shadow:0 14px 34px rgba(10,32,66,.16);position:relative;overflow:hidden}
+.dash-welcome:after{content:"";position:absolute;width:250px;height:250px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:8%;top:-150px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+.dash-eyebrow{font-size:.7rem;letter-spacing:.17em;font-weight:800;color:#FFB66F}
+.dash-welcome h1{font-size:clamp(1.65rem,3vw,2.25rem);line-height:1.12;margin:8px 0 7px;letter-spacing:-.04em}
+.dash-welcome p{color:#D4E1F1;font-size:.94rem}
+.dash-date{position:relative;z-index:1;min-width:190px;padding:12px 15px;border:1px solid rgba(255,255,255,.2);border-radius:13px;background:rgba(255,255,255,.09);backdrop-filter:blur(8px)}
+.dash-date span,.dash-date b{display:block}.dash-date span{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:#B9CDE4}.dash-date b{font-size:.85rem;margin-top:4px}
+.dash-section-head,.dash-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dash-section-head{margin:0 0 13px}.dash-section-head h2,.dash-panel-head h2{font-size:1.08rem;letter-spacing:-.02em;color:#142B4D}.dash-section-head p,.dash-panel-head p{font-size:.8rem;color:#8290A5;margin-top:3px}
+.dash-live{display:inline-flex;align-items:center;gap:7px;font-size:.75rem;font-weight:700;color:#397A59;background:#EAF7EF;border:1px solid #D5EEDF;padding:6px 10px;border-radius:99px}.dash-live i{width:7px;height:7px;border-radius:50%;background:#27A461;box-shadow:0 0 0 3px rgba(39,164,97,.12)}
+.dash-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px}
+.dash-stat{background:#fff;border:1px solid #E5EAF2;border-radius:16px;padding:17px 18px;min-width:0;box-shadow:0 5px 18px rgba(16,43,85,.035);transition:transform .18s,box-shadow .18s}
+.dash-stat:hover{transform:translateY(-2px);box-shadow:0 10px 25px rgba(16,43,85,.08)}
+.dash-stat-top{display:flex;align-items:center;gap:9px}.dash-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;font-size:1rem;font-weight:800}.dash-icon.blue{background:#EAF2FF;color:#3568B2}.dash-icon.orange{background:#FFF1E4;color:#C46A1C}.dash-icon.green{background:#E8F7EE;color:#278251}.dash-icon.purple{background:#F1EDFF;color:#7657BD}
+.dash-stat-label{font-size:.79rem;font-weight:650;color:#687992}.dash-stat strong{display:block;font-size:2rem;line-height:1.2;letter-spacing:-.045em;color:#142B4D;margin:12px 0 3px;font-variant-numeric:tabular-nums}.dash-stat small{font-size:.72rem;color:#9AA5B5}
+.dash-lower{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.85fr);gap:16px;align-items:start}
+.dash-panel{background:#fff;border:1px solid #E5EAF2;border-radius:17px;padding:19px;box-shadow:0 5px 18px rgba(16,43,85,.035);min-width:0}
+.dash-panel-head{margin-bottom:15px}.dash-link{border:0;background:none;color:#D66F17;font:700 .8rem Outfit, sans-serif;cursor:pointer;white-space:nowrap}.dash-link span{font-size:1.1rem;margin-left:4px}
+.dash-order-list{display:grid}.dash-order-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid #EEF1F6;min-width:0}.dash-order-symbol{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:11px;background:#F1F5FB}.dash-order-main{display:grid;gap:3px;min-width:0;flex:1}.dash-order-main b{font-size:.85rem;color:#1C3458;overflow-wrap:anywhere}.dash-order-main small{font-size:.71rem;color:#8794A7;overflow-wrap:anywhere}.dash-order-row .stat{font-size:.68rem;white-space:nowrap}
+.dash-actions{display:grid;gap:7px}.dash-actions .dash-panel-head{margin-bottom:7px}.dash-action{display:flex;align-items:center;gap:11px;width:100%;padding:11px 10px;text-align:left;border:1px solid #EDF0F5;border-radius:12px;background:#fff;cursor:pointer;transition:.16s}.dash-action:hover{border-color:#F2C18F;background:#FFFAF5;transform:translateX(2px)}.dash-action-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#F3F6FA;font-size:1rem;flex:0 0 34px}.dash-action>span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}.dash-action b{font-size:.8rem;color:#1C3458}.dash-action small{font-size:.68rem;color:#8794A7;line-height:1.35}.dash-action i{font-style:normal;color:#A7B1C0;font-size:1.1rem}
+.dash-footnote{font-size:.72rem;color:#8B98AA;margin:14px 2px}.dash-error{padding:24px;border:1px solid #F1D0CE;border-radius:15px;background:#FFF7F6;color:#9B3832}.dash-error p{font-size:.85rem;margin-top:5px}
+@media(max-width:1050px){.dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-lower{grid-template-columns:1fr}}
+@media(max-width:600px){.dash-welcome{display:block;padding:22px 19px;margin-bottom:22px}.dash-date{margin-top:17px;min-width:0}.dash-stats{gap:9px}.dash-stat{padding:13px 12px}.dash-stat strong{font-size:1.65rem}.dash-stat-label{font-size:.72rem}.dash-icon{width:30px;height:30px}.dash-panel{padding:15px}.dash-order-row{gap:8px}.dash-order-row .stat{font-size:.61rem;padding:4px 7px}.dash-section-head h2{font-size:1rem}}
+
+</style>
+</head>
+<body>
+<div id="loginView" class="login" hidden>
+ <h1>Cholvo admin</h1>
+ <form id="lf" style="display:grid;gap:12px">
+  <div><label for="em">Admin email</label><input id="em" type="email" autocomplete="username" required></div>
+  <div><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+  <p class="err" id="lerr"></p>
+  <button class="btn">Log in</button>
+ </form>
+</div>
+ 
+
+<div id="appView" hidden>
+ <div class="top"><button class="menuBtn" id="menuBtn" aria-label="Open menu">☰</button><b id="pageTitle">Dashboard</b></div>
+ <div id="scrim" class="scrim" hidden></div>
+ <aside id="side" class="side">
+  <div class="prof"><div class="av">A</div><div><b>Admin</b><small id="admEmail"></small></div></div>
+  <button class="sbtn" id="pwOpen" type="button">🔑 Change password</button>
+  <form id="pwf" hidden>
+   <input name="cur" type="password" placeholder="Current password" autocomplete="current-password" required>
+   <input name="n1" type="password" placeholder="New password (min 8)" autocomplete="new-password" minlength="8" required>
+   <input name="n2" type="password" placeholder="Repeat new password" autocomplete="new-password" minlength="8" required>
+   <button class="btn">Save new password</button>
+  </form>
+  <nav id="nav">
+   <button class="on" data-t="dashboard">▦ Dashboard</button>
+   <button data-t="orders">📦 Orders</button>
+   <button data-t="dispatch">🚦 Dispatch Queue</button>
+   <button data-t="requests">📝 Requests</button>
+   <button data-t="merchants">🏪 Merchants</button>
+   <button data-t="resets">🔑 Password Resets</button>
+   <button data-t="riders">🏍 Riders</button>
+   <button data-t="riderCash">💳 Rider Wallet</button>
+   <button data-t="pickup">📍 Pickup GPS</button>
+   <button data-t="charges">৳ Charges</button>
+   <div class="sep">MERCHANT APP</div>
+   <button data-t="notifications">🔔 Notifications</button>
+   <button data-t="banners">🖼 Banners</button>
+  </nav>
+  <div class="sfoot"><button class="btn g" id="bk" title="Download all data as a JSON file">Backup (JSON)</button><button class="btn g" id="out">Log out</button></div>
+ </aside>
+ <div class="wrap">
+  <div id="dashV"></div>
+  <div id="dispatchV" hidden>
+   <div class="note">Automatic Dispatch is controlled here. Keep it OFF until rider offer delivery, pickup GPS coverage and staging tests are verified.</div>
+   <div class="card">
+    <div class="head"><b>Dispatch Settings</b><button class="btn g" id="dispatchSettingsReload" type="button">Refresh</button></div>
+    <div class="pickup-grid" style="margin-top:12px">
+     <div class="full"><label><input id="dispatchEnabled" type="checkbox" style="width:auto;margin-right:8px">Enable Automatic Dispatch</label></div>
+     <div><label for="dispatchCapacity">Rider active order capacity</label><input id="dispatchCapacity" type="number" min="1" max="20" step="1"></div>
+     <div><label for="dispatchTimeout">Offer timeout (seconds)</label><input id="dispatchTimeout" type="number" min="10" max="120" step="1"></div>
+     <div><label for="dispatchRadius">Dispatch radius (km)</label><input id="dispatchRadius" type="number" min="1" max="100" step="0.5"></div>
+     <div class="full"><button class="btn" id="dispatchSettingsSave" type="button">Save Dispatch Settings</button><p class="hint" id="dispatchSettingsMsg"></p></div>
+    </div>
+   </div>
+   <div class="head" style="margin:12px 0"><b>Waiting / Retry Queue</b><button class="btn g" id="dispatchQueueReload" type="button">Refresh Queue</button></div>
+   <div id="dispatchQueueList"></div>
+   <div class="head" style="margin:18px 0 10px"><b>Dispatch History</b><button class="btn g" id="dispatchHistoryReload" type="button">Refresh History</button></div>
+   <div id="dispatchHistoryList"></div>
+  </div>
+  <div id="ordersV" hidden>
+   <div class="tools">
+    <input id="q" placeholder="Search tracking number, name or phone" aria-label="Search">
+    <select id="fs" aria-label="Filter by status"><option value="">All statuses</option></select>
+    <button class="btn g" id="reload">Refresh</button>
+   </div>
+   <div id="olist"></div>
+  </div>
+  <div id="reqV" hidden><div id="credBox" class="card cred" hidden></div>
+   <div class="card"><div class="acts"><button id="lockNums">Lock existing numbers (run once)</button></div><p class="hint">One mobile number can register only once. Press this once after publishing the new rules, so numbers that registered earlier are also blocked from registering again.</p></div>
+   <div id="rlist"></div></div>
+  <div id="merchV" hidden><div id="mlist"></div></div>
+  <div id="resV" hidden><p class="hint" style="margin:0 0 10px">A merchant who forgot the password asks here. Call or message the merchant to confirm it is really them, then press Approve. After approval the merchant sets a new password in the app (valid for 24 hours).</p><div id="resList"></div></div>
+  <div id="rdV" hidden>
+   <div class="card"><b>Add rider</b>
+    <form id="rf" style="display:grid;gap:10px;margin-top:10px">
+     <input id="rn" placeholder="Rider name" maxlength="120" required aria-label="Rider name">
+     <input id="rp" placeholder="Rider mobile (01XXXXXXXXX)" inputmode="numeric" maxlength="11" required aria-label="Rider mobile">
+     <input id="rpw" type="text" placeholder="Rider App password (min 6). Leave empty for a rider without app login" minlength="6" maxlength="128" autocomplete="off" aria-label="Rider app password">
+     <input id="rvt" placeholder="Vehicle type (optional, e.g. Bike)" maxlength="30" aria-label="Vehicle type">
+     <input id="rvn" placeholder="Vehicle number (optional)" maxlength="30" aria-label="Vehicle number">
+     <button class="btn">Add rider</button>
+    </form></div>
+   <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:#6B7A94;margin:6px 0"><input type="checkbox" id="rshowArch"> <span id="rshowArchL">Show archived riders</span></label>
+   <div id="rdlist"></div>
+  </div>
+  <div id="pickupV" hidden>
+   <div class="card">
+    <b>📍 Pickup Location Editor</b>
+    <p class="hint">অর্ডার বা Merchant Branch-এর সঠিক Pickup GPS Map-এ ক্লিক করে নির্বাচন করুন। Save করলে server API দিয়ে সংরক্ষণ হবে; এখানে সরাসরি Firestore write করা হয় না।</p>
+    <div class="pickup-grid" style="margin-top:12px">
+     <div><label for="pickupTargetType">Record type</label><select id="pickupTargetType"><option value="legacy_order">Legacy Parcel/Food Order</option><option value="merchant_branch">Merchant Branch</option><option value="legacy_restaurant">Legacy Restaurant</option></select></div>
+     <div><label for="pickupTargetId">Tracking number / Branch ID / Restaurant ID</label><input id="pickupTargetId" maxlength="128" placeholder="CHV-XXXX or Branch ID"></div>
+     <div><label for="pickupLat">Latitude</label><input id="pickupLat" type="number" min="-90" max="90" step="any" placeholder="22.3569"></div>
+     <div><label for="pickupLng">Longitude</label><input id="pickupLng" type="number" min="-180" max="180" step="any" placeholder="91.7832"></div>
+     <div class="full"><label for="pickupArea">Service Area ID (optional)</label><input id="pickupArea" maxlength="80" placeholder="Active serviceZones document ID"></div>
+     <div class="full"><div id="pickupMap" role="application" aria-label="Click map to select pickup coordinates"></div><p class="hint">Map-এ ক্লিক করলে Latitude ও Longitude বসবে। Marker টেনে সরিয়েও অবস্থান ঠিক করতে পারবেন। Map tile দেখাতে ইন্টারনেট প্রয়োজন।</p></div>
+     <div class="full acts"><button class="btn g" type="button" id="pickupChattogram">Center: Chattogram</button><button class="btn" type="button" id="pickupSave">Save Pickup GPS</button></div>
+    </div>
+    <p id="pickupMsg" class="hint" aria-live="polite"></p>
+   </div>
+  </div>
+  <div id="rcV" hidden>
+   <div class="note"><b>Wallet Management — Read Only</b><br>এই প্যানেল নতুন Wallet Ledger API থেকে ব্যালেন্স ও সাম্প্রতিক লেনদেন দেখায়। এখানে কোনো টাকা গ্রহণ, ব্যালেন্স পরিবর্তন বা উত্তোলন অনুমোদন করা যাবে না। Settlement ও payout workflow এখনো চালু হয়নি।</div>
+   <div class="card"><b>Rider earning per delivery (৳)</b>
+    <form id="rcF" style="display:flex;gap:10px;margin-top:10px"><input id="rcFee" type="number" min="0" step="1" placeholder="e.g. 40" style="flex:1" aria-label="Earning per delivery"><button class="btn">Save</button></form>
+    <p class="hint">Written on each order when the rider marks it Delivered. Changing it affects only later deliveries.</p></div>
+   <div class="card"><b>Rider notification text</b>
+    <form id="ntF" style="display:grid;gap:10px;margin-top:10px"><input id="ntTitle" maxlength="60" placeholder="Title, e.g. New delivery" aria-label="Notification title"><input id="ntBody" maxlength="160" placeholder="Text. You can use {tn} {pickup} {drop}" aria-label="Notification text"><button class="btn">Save</button></form>
+    <p class="hint">Sent to the rider's phone when you assign an order. Empty = default. Takes effect at once, no new APK needed.</p></div>
+   <div class="card">
+    <div class="head"><b>Demo Preview (কোনো বাস্তব Wallet নয়)</b><button class="btn g" id="rcDemoToggle" type="button" aria-expanded="false">Show Demo Preview</button></div>
+    <p class="hint">শুধু Admin Panel-এর UI পরীক্ষা করার জন্য কাল্পনিক Rider ও Transaction। এগুলো Firestore/API-তে লেখা হবে না এবং কোনো বাস্তব হিসাব নয়।</p>
+    <div id="rcDemoBox" hidden></div>
+   </div>
+   <div id="rcBox"></div>
+  </div>
+  <div id="chV" hidden>
+   <p class="msg" style="padding:0 0 10px;text-align:left">These charge lists (cake, parcel, food) are shown only to logged-in, approved merchants. Edit the HTML below and press Save.</p>
+   <textarea id="chText" rows="16" spellcheck="false"></textarea>
+   <div class="acts" style="margin-top:10px"><button id="chSave" class="btn">Save charge lists</button><button id="chDef" class="btn g">Load default</button></div>
+   <p class="hint" id="chInfo"></p>
+  </div>
+  <div id="ntV" hidden>
+   <div class="card"><b>New notification</b>
+    <p class="hint">Sent to every approved merchant. They see it under the 🔔 bell in the Merchant App.</p>
+    <form id="ntf" style="display:grid;gap:10px;margin-top:10px">
+     <input id="ntT" placeholder="Title" maxlength="80" required aria-label="Title">
+     <textarea id="ntB" rows="4" maxlength="500" placeholder="Message" required aria-label="Message" style="font-family:inherit;font-size:.95rem"></textarea>
+     <button class="btn">Send to all merchants</button>
+    </form></div>
+   <div id="ntlist"></div>
+  </div>
+  <div id="bnV" hidden>
+   <div class="note"><b>How banners work:</b> the image files live in the <code>banners</code> folder of your website repo on GitHub (no Firebase storage used).<br>1) Choose an image here and press <b>Add banner</b>. A ready-to-upload <code>banner-xxxxxxxx.jpg</code> is downloaded.<br>2) Upload that file to the <code>banners</code> folder on GitHub (branch <code>dev/rider-management</code> for staging, <code>main</code> for live).<br>The Merchant App shows active banners in order, sliding at the top of Home. A red box below means the file is not on GitHub yet.</div>
+   <div class="card"><b>Add banner</b>
+    <form id="bnf" style="display:grid;gap:10px;margin-top:10px">
+     <input id="bnFile" type="file" accept="image/*" required aria-label="Banner image">
+     <input id="bnTitle" placeholder="Title (optional, only for your reference)" maxlength="80" aria-label="Banner title">
+     <input id="bnOrder" type="number" min="0" max="999" value="1" aria-label="Order (1 shows first)">
+     <img id="bnPrev" class="bnprev" alt="" hidden><p class="hint" id="bnInfo"></p>
+     <button class="btn">Add banner</button>
+    </form></div>
+   <div id="bnlist"></div>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="env.js"></script>
+<script src="admin-api.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+// CFG now comes from env.js (staging vs production by hostname)
+const ADMIN='admin@cholvo.com';
+const STEPS=['Order Received','Picked Up','On the Way','Dropped Off','Delivered'];
+const ALL=[...STEPS,'Cancelled']; // Cancelled is set by the admin only, from any step
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+firebase.initializeApp(CFG);
+const auth=firebase.auth(),db=firebase.firestore(),TS=firebase.firestore.FieldValue.serverTimestamp();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3000)};
+const LABEL={vendor:'Vendor',name:'Name',phone:'Phone',pickup:'Pickup',drop:'Deliver to',customerName:'Customer name',customerPhone:'Customer phone',addr:'Address',product:'Product',from:'Collect from',ptype:'Parcel type',cod:'COD (৳)',date:'Order date',later:'Scheduled',riderName:'Rider',riderPhone:'Rider phone',cancelledBy:'Cancelled by'};
+let orders=[],riders=[],dispatchRiders=[];
+
+ALL.forEach(s=>$('#fs').insertAdjacentHTML('beforeend',`<option>${s}</option>`));
+
+auth.onAuthStateChanged(u=>{
+ const ok=u&&u.email===ADMIN;
+ if(u&&!ok){auth.signOut();$('#lerr').textContent='This account is not an admin.';return}
+ $('#loginView').hidden=!!ok;$('#appView').hidden=!ok;
+ if(ok){$('#admEmail').textContent=u.email;go('dashboard')}
+});
+$('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
+ try{await auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value)}
+ catch(err){$('#lerr').textContent='Wrong email or password.'}};
+$('#out').onclick=()=>auth.signOut();
+
+// ===== Backup: download all collections as one JSON file (admin only) =====
+const BACKUP_COLS=['orders','tracking','merchants','merchantRequests','riders','private','banners','notifications'];
+function plain(v){
+ if(v===null||v===undefined)return v;
+ if(typeof v.toDate==='function')return {__timestamp:v.toDate().toISOString()};
+ if(Array.isArray(v))return v.map(plain);
+ if(typeof v==='object'){const o={};for(const k of Object.keys(v))o[k]=plain(v[k]);return o}
+ return v}
+$('#bk').onclick=async()=>{const b=$('#bk'),old=b.textContent;b.disabled=true;b.textContent='Backing up…';
+ try{const out={project:CFG.projectId,exportedAt:new Date().toISOString(),exportedBy:auth.currentUser.email,collections:{}},counts=[];
+  for(const c of BACKUP_COLS){const s=await db.collection(c).get();out.collections[c]={};s.forEach(d=>{out.collections[c][d.id]=plain(d.data())});counts.push(c+': '+s.size)}
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='cholvo-backup-'+CFG.projectId+'-'+new Date().toISOString().replace(/[:T]/g,'-').slice(0,16)+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast('Backup downloaded ('+counts.join(', ')+')')}
+ catch(err){toast('Backup failed: '+(err&&err.code||'error'))}
+ b.disabled=false;b.textContent=old};
+
+// ===== side menu =====
+const VIEWS={dashboard:['#dashV',()=>loadDash(),'Dashboard'],orders:['#ordersV',()=>loadOrders(),'Orders'],dispatch:['#dispatchV',()=>loadDispatchAdmin(),'Dispatch Queue'],requests:['#reqV',()=>loadRequests(),'Requests'],merchants:['#merchV',()=>loadMerchants(),'Merchants'],resets:['#resV',()=>loadResets(),'Password Resets'],riders:['#rdV',()=>loadRiders(),'Riders'],riderCash:['#rcV',()=>loadRiderCash(),'Rider Cash'],pickup:['#pickupV',()=>initPickupEditor(),'Pickup GPS'],charges:['#chV',()=>loadCharges(),'Charges'],notifications:['#ntV',()=>loadNotifs(),'Notifications'],banners:['#bnV',()=>loadBanners(),'Banners']};
+function openSide(){$('#side').classList.add('open');$('#scrim').hidden=false}
+function closeSide(){$('#side').classList.remove('open');$('#scrim').hidden=true}
+$('#menuBtn').onclick=openSide;$('#scrim').onclick=closeSide;
+function go(t){const v=VIEWS[t];if(!v)return;
+ Object.values(VIEWS).forEach(x=>$(x[0]).hidden=true);$(v[0]).hidden=false;
+ $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ $('#pageTitle').textContent=v[2];closeSide();v[1]()}
+$$('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+
+// ===== Phase 13M: Admin Dispatch Queue + settings =====
+function dispatchReasonLabel(reason){const labels={missing_pickup_gps:'Pickup GPS missing',pickup_branch_inactive_or_mismatched:'Pickup branch inactive or mismatched',no_eligible_rider:'No eligible rider',rider_rejected:'Rider rejected',offer_timeout:'Offer timed out',initial_dispatch:'New dispatch'};return labels[reason]||String(reason||'Waiting for dispatch').replaceAll('_',' ')}
+async function loadDispatchSettings(){
+ $('#dispatchSettingsMsg').textContent='Loading settings…';
+ try{const r=await CholvoAdminApi.getDispatchSettings(),s=r.settings||{};$('#dispatchEnabled').checked=!!s.autoDispatchEnabled;$('#dispatchCapacity').value=s.maxActiveOrders??1;$('#dispatchTimeout').value=s.offerTimeoutSeconds??20;$('#dispatchRadius').value=s.dispatchRadiusKm??10;$('#dispatchSettingsMsg').textContent='Settings loaded. Automatic Dispatch is '+(s.autoDispatchEnabled?'ON':'OFF')+'.'}
+ catch(e){$('#dispatchSettingsMsg').textContent='Could not load settings: '+e.message}
+}
+let dispatchQueueItems=[];
+async function loadDispatchRiders(){
+ try{const s=await db.collection('riders').get();dispatchRiders=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.active!==false&&r.approvalStatus==='APPROVED'&&r.isOnline===true)}catch(_){dispatchRiders=[]}
+}
+async function loadDispatchQueue(){
+ $('#dispatchQueueList').innerHTML='<p class="msg">Loading dispatch queue…</p>';
+ try{const r=await CholvoAdminApi.getDispatchQueue(),items=r.items||[];dispatchQueueItems=items;if(!items.length){$('#dispatchQueueList').innerHTML='<p class="msg">No waiting dispatch jobs.</p>';return}
+  $('#dispatchQueueList').innerHTML=items.map(x=>{const canAssign=!!(x.trackingNumber||x.merchantOrderId);const options=dispatchRiders.map(r=>`<option value="${esc(r.id)}">${esc(r.name||r.displayName||r.id)} · ${esc(r.phone||'')}</option>`).join('');return `<div class="card"><div class="head"><span class="tn">${esc(x.order?.reference||x.deliveryId)}</span><span class="stat">${esc(x.state)}</span></div><div class="kv"><span>Delivery</span><span>${esc(x.deliveryId)}</span><span>Reason</span><span>${esc(dispatchReasonLabel(x.reason))}</span><span>Attempt</span><span>${Number(x.attempt)||0}</span><span>Pickup</span><span>${esc(x.order?.pickup||'Not available')}</span><span>Drop-off</span><span>${esc(x.order?.dropoff||'Not available')}</span><span>Customer</span><span>${esc(x.order?.customerName||'—')}</span><span>Previous rider</span><span>${esc(x.previousRiderUid||'—')}</span></div><small class="hint">Updated: ${esc(x.updatedAt||'—')} · ${esc(x.source||'')}</small><div class="acts" style="margin-top:10px">${x.state==='waiting_admin'&&!['missing_pickup_gps','pickup_branch_inactive_or_mismatched'].includes(x.reason)?`<button data-dispatch-retry="${esc(x.deliveryId)}">Retry automatic dispatch</button>`:''}${canAssign?`<select id="dispatch-rider-${esc(x.deliveryId)}"><option value="">Choose available rider…</option>${options}</select><button data-dispatch-assign="${esc(x.deliveryId)}">Manual assign</button>`:''}</div></div>`}).join('')}
+ catch(e){$('#dispatchQueueList').innerHTML='<p class="err">Could not load queue: '+esc(e.message)+'</p>'}
+}
+async function loadDispatchHistory(){
+ $('#dispatchHistoryList').innerHTML='<p class="msg">Loading dispatch history…</p>';
+ try{const r=await CholvoAdminApi.getDispatchHistory(),items=r.items||[];$('#dispatchHistoryList').innerHTML=items.length?items.map(x=>`<div class="card"><div class="head"><span class="tn">${esc(x.targetId)}</span><span class="stat">${esc(x.action)}</span></div><small class="hint">${esc(x.createdAt||'—')} · ${esc(x.actorRole||'')} · ${esc(x.actorUid||'')}</small>${x.metadata?.riderUid?`<p class="hint">Rider: ${esc(x.metadata.riderUid)}</p>`:''}${x.metadata?.reason?`<p class="hint">Reason: ${esc(x.metadata.reason)}</p>`:''}</div>`).join(''):'<p class="msg">No dispatch history yet.</p>'}
+ catch(e){$('#dispatchHistoryList').innerHTML='<p class="err">Could not load dispatch history: '+esc(e.message)+'</p>'}
+}
+async function loadDispatchAdmin(){await Promise.all([loadDispatchSettings(),loadDispatchRiders()]);await Promise.all([loadDispatchQueue(),loadDispatchHistory()])}
+$('#dispatchQueueList').onclick=async e=>{
+ const assign=e.target.closest('button[data-dispatch-assign]'),retry=e.target.closest('button[data-dispatch-retry]');if(!assign&&!retry)return;
+ const b=assign||retry,id=b.dataset.dispatchAssign||b.dataset.dispatchRetry,item=dispatchQueueItems.find(x=>x.deliveryId===id);if(!item)return;b.disabled=true;
+ try{
+  if(retry){await CholvoAdminApi.retryDispatchJob(id);toast('Dispatch retry queued')}
+  else{const select=$('#dispatch-rider-'+CSS.escape(id)),riderUid=select?.value;if(!riderUid){toast('Choose a rider first');b.disabled=false;return}if(!window.crypto||typeof crypto.randomUUID!=='function')throw new Error('Secure browser support is required.');const key=crypto.randomUUID();if(item.trackingNumber)await CholvoAdminApi.dispatchLegacyOrder(item.trackingNumber,riderUid,key);else await CholvoAdminApi.dispatchMerchantOrder(item.merchantOrderId,riderUid,key);toast('Manual assignment sent')}
+  await loadDispatchQueue()
+ }catch(err){toast(err?.message||'Dispatch action failed');b.disabled=false}
+};
+$('#dispatchSettingsReload').onclick=loadDispatchSettings;$('#dispatchQueueReload').onclick=loadDispatchQueue;$('#dispatchHistoryReload').onclick=loadDispatchHistory;
+$('#dispatchSettingsSave').onclick=async()=>{const b=$('#dispatchSettingsSave');b.disabled=true;$('#dispatchSettingsMsg').textContent='Saving…';
+ try{const settings={autoDispatchEnabled:$('#dispatchEnabled').checked,maxActiveOrders:Number($('#dispatchCapacity').value),offerTimeoutSeconds:Number($('#dispatchTimeout').value),dispatchRadiusKm:Number($('#dispatchRadius').value)};const r=await CholvoAdminApi.updateDispatchSettings(settings);const s=r.settings||settings;$('#dispatchEnabled').checked=!!s.autoDispatchEnabled;$('#dispatchSettingsMsg').textContent='Saved. Automatic Dispatch is '+(s.autoDispatchEnabled?'ON':'OFF')+'.';toast('Dispatch settings saved');await loadDispatchQueue()}
+ catch(e){$('#dispatchSettingsMsg').textContent='Save failed: '+e.message;toast('Could not save dispatch settings')}
+ finally{b.disabled=false}}
+
+// ===== Phase 13G: Admin Pickup GPS Map Editor =====
+let pickupMap=null,pickupMarker=null;
+function pickupSetPoint(lat,lng){
+ const a=Number(lat),b=Number(lng);if(!Number.isFinite(a)||!Number.isFinite(b)||a < -90||a > 90||b < -180||b > 180)return;
+ $('#pickupLat').value=a.toFixed(7);$('#pickupLng').value=b.toFixed(7);
+ if(pickupMap){const point=[a,b];if(!pickupMarker)pickupMarker=L.marker(point,{draggable:true}).addTo(pickupMap);else pickupMarker.setLatLng(point);pickupMarker.off('dragend').on('dragend',e=>{const p=e.target.getLatLng();pickupSetPoint(p.lat,p.lng)});pickupMap.panTo(point)}
+}
+function initPickupEditor(){
+ if(typeof L==='undefined'){ $('#pickupMsg').textContent='Map library could not load. Check internet access and reload.';return; }
+ if(!pickupMap){pickupMap=L.map('pickupMap').setView([22.3569,91.7832],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(pickupMap);pickupMap.on('click',e=>pickupSetPoint(e.latlng.lat,e.latlng.lng));}
+ setTimeout(()=>pickupMap.invalidateSize(),100);
+}
+$('#pickupChattogram').onclick=()=>{initPickupEditor();pickupMap.setView([22.3569,91.7832],12)};
+function pickupSyncInputs(){if($('#pickupLat').value!==''&&$('#pickupLng').value!=='')pickupSetPoint($('#pickupLat').value,$('#pickupLng').value)}
+$('#pickupLat').onchange=pickupSyncInputs;
+$('#pickupLng').onchange=pickupSyncInputs;
+$('#pickupSave').onclick=async()=>{
+ const b=$('#pickupSave'),msg=$('#pickupMsg');const targetType=$('#pickupTargetType').value,targetId=$('#pickupTargetId').value.trim();
+ const latitude=Number($('#pickupLat').value),longitude=Number($('#pickupLng').value),serviceAreaId=$('#pickupArea').value.trim();
+ if(!targetId){msg.textContent='Tracking number, Branch ID বা Restaurant ID দিন।';return}
+ if(!$('#pickupLat').value||!$('#pickupLng').value||!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude < -90||latitude > 90||longitude < -180||longitude > 180){msg.textContent='Map-এ ক্লিক করে সঠিক GPS নির্বাচন করুন।';return}
+ if(!window.CholvoAdminApi||typeof CholvoAdminApi.updatePickupLocation!=='function'){msg.textContent='Admin API adapter is unavailable.';return}
+ if(!confirm('এই রেকর্ডের Pickup GPS পরিবর্তন করবেন?'))return;
+ b.disabled=true;msg.textContent='Saving…';
+ try{const result=await CholvoAdminApi.updatePickupLocation(targetType,targetId,{latitude,longitude},serviceAreaId||null);msg.textContent='Pickup GPS saved successfully. '+latitude.toFixed(6)+', '+longitude.toFixed(6);toast('Pickup GPS updated');}
+ catch(err){msg.textContent=(err&&err.message)||'Could not save Pickup GPS.'}
+ finally{b.disabled=false}
+};
+
+// ===== change admin password =====
+$('#pwOpen').onclick=()=>{$('#pwf').hidden=!$('#pwf').hidden};
+$('#pwf').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');
+ if(f.n1.value!==f.n2.value){toast('The new passwords do not match');return}
+ if(f.n1.value.length<8){toast('Use at least 8 characters');return}
+ b.disabled=true;
+ try{const u=auth.currentUser;
+  await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,f.cur.value));
+  await u.updatePassword(f.n1.value);f.reset();f.hidden=true;toast('Password changed')}
+ catch(err){const c=err&&err.code||'';
+  toast(c==='auth/wrong-password'||c==='auth/invalid-credential'?'Current password is wrong':c==='auth/weak-password'?'The new password is too weak':c==='auth/too-many-requests'?'Too many attempts. Try again later.':'Could not change the password ('+(c||'error')+')')}
+ b.disabled=false};
+
+// ===== dashboard =====
+async function loadDash(){
+ const el=$('#dashV');el.innerHTML='<p class="msg">Loading dashboard…</p>';
+ try{
+  const [o,rq,m,r]=await Promise.all([
+   db.collection('orders').orderBy('createdAt','desc').limit(200).get(),
+   db.collection('merchantRequests').get(),
+   db.collection('merchants').get(),
+   db.collection('riders').get()
+  ]);
+  const od=o.docs.map(d=>d.data()),today=new Date().toDateString(),n=f=>od.filter(f).length;
+  const stats=[
+   {label:'Orders today',value:n(x=>x.createdAt&&x.createdAt.toDate().toDateString()===today),icon:'📦',tone:'blue',sub:'Received today'},
+   {label:'In progress',value:n(x=>x.status&&x.status!=='Delivered'&&x.status!=='Cancelled'),icon:'🛵',tone:'orange',sub:'Currently being handled'},
+   {label:'Delivered',value:n(x=>x.status==='Delivered'),icon:'✓',tone:'green',sub:'Completed orders'},
+   {label:'Pending requests',value:rq.docs.filter(d=>d.data().status==='pending').length,icon:'◷',tone:'purple',sub:'Waiting for review'},
+   {label:'Merchants',value:m.size,icon:'🏪',tone:'blue',sub:'Registered stores'},
+   {label:'Active riders',value:r.docs.filter(d=>d.data().active!==false).length,icon:'🏍',tone:'green',sub:'Available rider profiles'}
+  ];
+  const recent=od.slice(0,6);
+  el.innerHTML=`
+   <section class="dash-welcome">
+    <div><span class="dash-eyebrow">CHOLVO OPERATIONS</span><h1>Good day, Admin</h1><p>Here’s what’s happening across your delivery platform.</p></div>
+    <div class="dash-date"><span>Today</span><b>${esc(new Date().toLocaleDateString('en-BD',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b></div>
+   </section>
+   <section class="dash-section-head"><div><h2>Platform overview</h2><p>Live counts from your latest records</p></div><span class="dash-live"><i></i> Connected</span></section>
+   <div class="dash-stats">${stats.map(s=>`<article class="dash-stat"><div class="dash-stat-top"><span class="dash-icon ${s.tone}">${s.icon}</span><span class="dash-stat-label">${s.label}</span></div><strong>${s.value.toLocaleString('en-BD')}</strong><small>${s.sub}</small></article>`).join('')}</div>
+   <section class="dash-lower">
+    <div class="dash-panel dash-recent"><div class="dash-panel-head"><div><h2>Recent orders</h2><p>Latest activity from customer bookings</p></div><button class="dash-link" data-dashboard-go="orders">View all orders <span>→</span></button></div>
+     ${recent.length?'<div class="dash-order-list">'+recent.map(x=>`<div class="dash-order-row"><div class="dash-order-symbol">📦</div><div class="dash-order-main"><b>${esc(x.tn||'Order')}</b><small>${x.type==='order'?'Food / customer order':'Parcel booking'} · ${x.createdAt?esc(x.createdAt.toDate().toLocaleString()):'Date unavailable'}</small></div><span class="stat ${esc(x.status||'Pending')}">${esc(x.status||'Pending')}</span></div>`).join('')+'</div>':'<p class="msg">No orders yet.</p>'}
+    </div>
+    <div class="dash-panel dash-actions"><div class="dash-panel-head"><div><h2>Quick access</h2><p>Go directly to key operations</p></div></div>
+     <button class="dash-action" data-dashboard-go="dispatch"><span class="dash-action-icon">🚦</span><span><b>Dispatch queue</b><small>Review waiting jobs and assign riders</small></span><i>→</i></button>
+     <button class="dash-action" data-dashboard-go="riders"><span class="dash-action-icon">🏍</span><span><b>Rider management</b><small>Review and manage rider accounts</small></span><i>→</i></button>
+     <button class="dash-action" data-dashboard-go="riderCash"><span class="dash-action-icon">৳</span><span><b>Rider wallet</b><small>View wallet balances and ledger</small></span><i>→</i></button>
+     <button class="dash-action" data-dashboard-go="requests"><span class="dash-action-icon">📝</span><span><b>Merchant requests</b><small>Review new merchant applications</small></span><i>→</i></button>
+    </div>
+   </section>
+   <p class="dash-footnote">Dashboard counts are based on the latest 200 orders returned by the database. Use Orders for the complete order list.</p>`;
+  $$('[data-dashboard-go]').forEach(b=>b.onclick=()=>go(b.dataset.dashboardGo));
+ }catch(err){el.innerHTML='<div class="dash-error"><b>Dashboard could not be loaded</b><p>Check your connection and Firestore permissions, then refresh the page.</p></div>'}
+}
+
+// ===== notifications (to the Merchant App) =====
+async function loadNotifs(){
+ const L=$('#ntlist');L.innerHTML='<p class="msg">Loading…</p>';
+ try{const s=await db.collection('notifications').orderBy('createdAt','desc').limit(50).get();
+  L.innerHTML=s.docs.map(d=>{const x=d.data();return `<div class="card"><div class="head"><span class="tn">${esc(x.title)}</span><small style="color:#6B7A94">${x.createdAt?esc(x.createdAt.toDate().toLocaleString()):'sending…'}</small></div><p style="margin:8px 0;white-space:pre-wrap;word-break:break-word">${esc(x.body)}</p><div class="acts"><button data-ntdel="${esc(d.id)}">Delete</button></div></div>`}).join('')||'<p class="msg">No notifications sent yet.</p>';
+  $$('[data-ntdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this notification? Merchants will no longer see it.'))return;try{await db.doc('notifications/'+b.dataset.ntdel).delete();toast('Deleted');loadNotifs()}catch(_){toast('Could not delete')}})
+ }catch(err){L.innerHTML='<p class="msg">Could not load notifications. Check that the rules are published.</p>'}}
+$('#ntf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+ try{await db.collection('notifications').add({title:$('#ntT').value.trim(),body:$('#ntB').value.trim(),createdAt:TS});e.target.reset();toast('Sent to all merchants');loadNotifs()}
+ catch(err){toast('Could not send ('+(err&&err.code||'error')+')')}
+ b.disabled=false};
+
+// ===== banners (images live in the repo's banners/ folder, only the list is in Firestore) =====
+let bnBlob=null;
+async function makeBanner(file){
+ const url=URL.createObjectURL(file);
+ try{const img=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=url});
+  const W=1200,H=500,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const k=Math.max(W/img.width,H/img.height),w=img.width*k,h=img.height*k;x.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+  let b;for(let q=.85;q>=.4;q-=.1){b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b.size<=150*1024)break}
+  return b}
+ finally{URL.revokeObjectURL(url)}}
+$('#bnFile').onchange=async e=>{const f=e.target.files[0];bnBlob=null;$('#bnPrev').hidden=true;$('#bnInfo').textContent='';if(!f)return;
+ try{bnBlob=await makeBanner(f);$('#bnPrev').src=URL.createObjectURL(bnBlob);$('#bnPrev').hidden=false;$('#bnInfo').textContent='Ready: 1200×500 JPEG, '+Math.round(bnBlob.size/1024)+' KB (the picture is centre-cropped to fit).'}
+ catch(_){toast('Could not read this image');e.target.value=''}};
+$('#bnf').onsubmit=async e=>{e.preventDefault();if(!bnBlob){toast('Choose an image first');return}
+ const b=e.target.querySelector('button');b.disabled=true;
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'abcdefghijklmnopqrstuvwxyz0123456789'[n%36]).join(''),file='banner-'+id+'.jpg';
+ try{await db.doc('banners/'+id).set({file,title:$('#bnTitle').value.trim(),order:Math.max(0,Math.min(999,parseInt($('#bnOrder').value,10)||0)),active:true,createdAt:TS});
+  const a=document.createElement('a');a.href=URL.createObjectURL(bnBlob);a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  e.target.reset();bnBlob=null;$('#bnPrev').hidden=true;$('#bnInfo').innerHTML='<b style="color:#1B6B2F">Saved.</b> Now upload the downloaded file <code>'+esc(file)+'</code> to the <code>banners</code> folder on GitHub.';
+  toast('Banner added. Upload '+file+' to GitHub');loadBanners()}
+ catch(err){toast('Could not add banner ('+(err&&err.code||'error')+')')}
+ b.disabled=false};
+async function loadBanners(){
+ const L=$('#bnlist');L.innerHTML='<p class="msg">Loading…</p>';
+ try{const s=await db.collection('banners').get();
+  const list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));
+  L.innerHTML=list.map(x=>`<div class="card"><div class="bnrow"><div><img src="banners/${esc(x.file)}" alt="" data-bnimg="${esc(x.id)}"><div class="bnmiss" id="miss-${esc(x.id)}" hidden>Not on GitHub yet:<br>${esc(x.file)}</div></div><div style="display:grid;gap:8px"><div><b>${esc(x.title||x.file)}</b> <span class="stat ${x.active?'Delivered':''}">${x.active?'Active':'Hidden'}</span><div class="hint">${esc(x.file)}</div></div><div style="display:flex;gap:8px;align-items:center"><label style="margin:0">Order</label><input type="number" min="0" max="999" value="${esc(x.order||0)}" data-bnord="${esc(x.id)}" style="width:90px"></div><div class="acts"><button data-bnact="${esc(x.id)}" data-a="${x.active?'0':'1'}">${x.active?'Hide':'Show'}</button><button data-bndel="${esc(x.id)}">Delete</button></div></div></div></div>`).join('')||'<p class="msg">No banners yet.</p>';
+  $$('[data-bnimg]').forEach(im=>{im.onerror=()=>{im.hidden=true;$('#miss-'+im.dataset.bnimg).hidden=false}});
+  $$('[data-bnord]').forEach(i=>i.onchange=async()=>{try{await db.doc('banners/'+i.dataset.bnord).update({order:Math.max(0,Math.min(999,parseInt(i.value,10)||0))});toast('Order saved');loadBanners()}catch(_){toast('Could not save')}});
+  $$('[data-bnact]').forEach(b=>b.onclick=async()=>{try{await db.doc('banners/'+b.dataset.bnact).update({active:b.dataset.a==='1'});loadBanners()}catch(_){toast('Could not save')}});
+  $$('[data-bndel]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this banner from the app? (You can also delete the file from GitHub to save space.)'))return;try{await db.doc('banners/'+b.dataset.bndel).delete();toast('Deleted');loadBanners()}catch(_){toast('Could not delete')}});
+ }catch(err){L.innerHTML='<p class="msg">Could not load banners. Check that the rules are published.</p>'}}
+
+async function loadOrders(){
+ $('#olist').innerHTML='<p class="msg">Loading orders…</p>';
+ try{const s=await db.collection('orders').orderBy('createdAt','desc').limit(200).get();
+  orders=s.docs.map(d=>d.data());
+  try{const r=await db.collection('riders').get();riders=r.docs.map(d=>({id:d.id,...d.data()}))}catch(_){riders=[]}
+  drawOrders()}
+ catch(err){$('#olist').innerHTML='<p class="msg">Could not load orders. Check that the rules are published with your admin email.</p>'}}
+
+function drawOrders(){
+ const q=$('#q').value.trim().toLowerCase(),fs=$('#fs').value;
+ const list=orders.filter(o=>(!fs||o.status===fs)&&(!q||(o.tn||'').toLowerCase().includes(q)||(o.phone||'').includes(q)||(o.customerPhone||'').includes(q)||(o.customerName||'').toLowerCase().includes(q)));
+ if(!list.length){$('#olist').innerHTML='<p class="msg">No orders found.</p>';return}
+ $('#olist').innerHTML=list.map(o=>{
+  const when=o.createdAt?o.createdAt.toDate().toLocaleString():'';
+  const kv=Object.keys(LABEL).filter(k=>o[k]!==undefined&&o[k]!=='').map(k=>`<span>${LABEL[k]}</span><span>${esc(o[k])}</span>`).join('');
+  return `<div class="card"><div class="head"><span class="tn">${esc(o.tn)}</span><span class="stat ${esc(o.status)}">${esc(o.status)}</span></div>
+  <small style="color:#6B7A94">${o.type==='order'?'Order anything':'Parcel booking'} · ${esc(when)}${(o.hasVoice||o.photoCount)?` · <b style="color:#F58220">${o.hasVoice?'🎤 voice':''}${o.hasVoice&&o.photoCount?' + ':''}${o.photoCount?'📷 '+esc(o.photoCount)+' photo'+(o.photoCount>1?'s':''):''} in Telegram</b>`:''}</small>
+  <div class="kv">${kv}</div>
+  <div class="acts">${ALL.map(s=>`<button class="${s===o.status?'cur':''}${s==='Cancelled'?' cancel':''}" data-tn="${esc(o.tn)}" data-s="${s}" ${s==='Delivered'&&o.status!=='Delivered'?'disabled title="Delivered is confirmed by the rider completion flow"':''}>${s}</button>`).join('')}</div>
+  ${riderBox(o)}</div>`}).join('')}
+function riderBox(o){
+ const opts=riders.filter(r=>r.active!==false||r.id===o.riderId);
+ const sel=`<select id="rs-${esc(o.tn)}" aria-label="Choose rider"><option value="">Choose rider…</option>${opts.map(r=>`<option value="${esc(r.id)}"${r.id===o.riderId?' selected':''}>${esc(r.name)} · ${esc(r.phone)}${r.active===false?' (inactive)':''}</option>`).join('')}</select>`;
+ return `<div style="margin-top:10px;display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px"><small style="color:#6B7A94">🏍 ${o.riderId?'Assigned: '+esc(o.riderName)+(o.riderStage==='REJECTED'?' · ❌ REJECTED by rider — assign another rider':o.riderStage&&o.riderStage!=='ASSIGNED'?' · ✅ accepted ('+esc(o.riderStage)+')':' · ⏳ waiting for rider to accept'):'No rider assigned'}</small>${sel}
+  <div class="acts"><button data-as="${esc(o.tn)}">${o.riderId?'Change rider':'Assign rider'}</button>${o.riderId?`<button data-rm="${esc(o.tn)}">Remove rider</button>`:''}</div></div>`}
+$('#q').oninput=drawOrders;$('#fs').onchange=drawOrders;$('#reload').onclick=loadOrders;
+
+$('#olist').onclick=async e=>{
+ const as=e.target.closest('button[data-as]'),rm=e.target.closest('button[data-rm]');
+ if(as||rm){const btn=as||rm,tn=btn.dataset.as||btn.dataset.rm,o=orders.find(x=>x.tn===tn);if(!o)return;
+  btn.disabled=true;
+  try{
+   if(rm){if(!confirm('Remove rider from '+tn+'?')){btn.disabled=false;return}
+    await CholvoAdminApi.unassignLegacyOrder(tn);
+    ['riderId','riderName','riderPhone','riderAssignedAt','riderAssignedBy','riderStage'].forEach(k=>o[k]=null);toast('Rider removed')}
+   else{const id=$('#rs-'+tn).value,r=riders.find(x=>x.id===id);if(!r){toast('Choose a rider first.');btn.disabled=false;return}
+    // Phase 11: assignment is performed by the authenticated backend transaction.
+    // It validates admin membership, rider eligibility, rider/order locks and writes the legacy UI projection.
+    if(!window.crypto||typeof crypto.randomUUID!=='function')throw new Error('Secure browser support is required for safe dispatch.');
+    const requestKey=crypto.randomUUID();
+    await CholvoAdminApi.dispatchLegacyOrder(tn,r.id,requestKey);
+    const by=auth.currentUser.email;
+    Object.assign(o,{riderId:r.id,riderName:r.name,riderPhone:r.phone,riderAssignedBy:by,riderStage:'ASSIGNED'});
+    toast('Rider assigned: '+r.name+' · push sent if configured; app polling is fallback')}
+   drawOrders()
+  }catch(err){btn.disabled=false;toast(err&&err.message?err.message:'Could not update rider.')}
+  return}
+ const b=e.target.closest('button[data-tn]');if(!b||b.classList.contains('cur'))return;
+ if(b.dataset.s==='Cancelled'&&!confirm('Cancel delivery '+b.dataset.tn+'? The merchant and the customer will see it as Cancelled.'))return;
+ const tn=b.dataset.tn,s=b.dataset.s;
+ if(s==='Delivered'){toast('Delivered status is confirmed by the rider completion flow.');return}
+ b.disabled=true;
+ try{
+  await CholvoAdminApi.updateLegacyOrderStatus(tn,s);
+  const o=orders.find(x=>x.tn===tn);if(o){o.status=s;if(s==='Cancelled')o.cancelledBy='admin';else delete o.cancelledBy}drawOrders();toast('Status updated: '+s)
+ }catch(err){b.disabled=false;toast(err&&err.message?err.message:'Could not update status.')}};
+
+async function loadMerchants(){
+ $('#mlist').innerHTML='<p class="msg">Loading merchants…</p>';
+ try{const s=await db.collection('merchants').get();
+  if(s.empty){$('#mlist').innerHTML='<p class="msg">No merchants have registered yet.</p>';return}
+  $('#mlist').innerHTML=s.docs.map(d=>{const m=d.data();
+   return `<div class="card"><div class="head"><span class="tn">${esc(m.phone)}</span><span class="stat">${m.blocked?'Blocked':'Active'}</span></div>${m.businessName?`<small style="color:#6B7A94">${esc(m.businessName)}</small>`:''}
+   <div class="acts" style="margin-top:10px"><button data-uid="${d.id}" data-b="${m.blocked?0:1}">${m.blocked?'Unblock':'Block'} merchant</button></div></div>`}).join('')}
+ catch(err){$('#mlist').innerHTML='<p class="msg">Could not load merchants.</p>'}}
+$('#mlist').onclick=async e=>{const b=e.target.closest('button[data-uid]');if(!b)return;
+ b.disabled=true;
+ try{await CholvoAdminApi.setMerchantBlocked(b.dataset.uid,b.dataset.b==='1');toast('Merchant updated');loadMerchants()}
+ catch(err){b.disabled=false;toast('Could not update merchant.')}};
+
+// ===== Merchant password reset requests =====
+let resets=[];
+async function loadResets(){
+ $('#resList').innerHTML='<p class="msg">Loading…</p>';
+ try{const [rs,ms]=await Promise.all([db.collection('passwordResets').orderBy('createdAt','desc').limit(100).get(),db.collection('merchants').get()]);
+  const byPhone={};ms.docs.forEach(d=>{const m=d.data();if(m.phone)byPhone[m.phone]={uid:d.id,...m}});
+  resets=rs.docs.map(d=>({id:d.id,...d.data(),merchant:byPhone[d.data().phone]||null}));drawResets()}
+ catch(err){$('#resList').innerHTML='<p class="msg">Could not load. Publish the latest Firestore rules first.</p>'}}
+function drawResets(){
+ if(!resets.length){$('#resList').innerHTML='<p class="msg">No password reset requests.</p>';return}
+ const order={pending:0,approved:1,used:2,rejected:3};
+ const list=[...resets].sort((x,y)=>(order[x.status]??4)-(order[y.status]??4));
+ $('#resList').innerHTML=list.map(r=>{
+  const when=r.createdAt?r.createdAt.toDate().toLocaleString():'';
+  const m=r.merchant;
+  const acts=r.status==='pending'
+   ?(m&&!m.blocked?`<div class="acts" style="margin-top:10px"><button class="btn" data-rsa="${r.id}">Approve</button><button data-rsr="${r.id}">Reject</button></div>`
+     :`<p class="hint">${m?'This merchant is blocked.':'No merchant account has this number (maybe the registration is not approved yet).'}</p><div class="acts" style="margin-top:10px"><button data-rsr="${r.id}">Reject</button></div>`)
+   :`<div class="acts" style="margin-top:10px"><button data-rsd="${r.id}">Delete</button></div>`;
+  const st={pending:'Waiting for approval',approved:'Approved - merchant can set password',used:'Password changed',rejected:'Rejected'}[r.status]||r.status;
+  return `<div class="card"><div class="head"><span class="tn">${esc(r.phone)}</span><span class="stat ${r.status==='used'?'Delivered':''}">${esc(st)}</span></div>${m&&m.businessName?`<small style="color:#6B7A94">${esc(m.businessName)}</small><br>`:''}<small style="color:#6B7A94">${esc(when)}</small>${acts}</div>`}).join('')}
+$('#resList').onclick=async e=>{
+ const a=e.target.closest('button[data-rsa]'),j=e.target.closest('button[data-rsr]'),d=e.target.closest('button[data-rsd]');
+ const b=a||j||d;if(!b)return;
+ const id=(a&&a.dataset.rsa)||(j&&j.dataset.rsr)||(d&&d.dataset.rsd),r=resets.find(x=>x.id===id);if(!r)return;
+ if(d){if(!confirm('Delete this request?'))return;b.disabled=true;
+  try{await db.doc('passwordResets/'+id).delete();resets=resets.filter(x=>x.id!==id);drawResets();toast('Deleted')}catch(err){b.disabled=false;toast('Could not delete.')}return}
+ if(a&&!confirm('Approve password reset for '+r.phone+(r.merchant&&r.merchant.businessName?' ('+r.merchant.businessName+')':'')+'?\n\nOnly approve if you are sure it is the real merchant.'))return;
+ if(j&&!confirm('Reject this request?'))return;
+ b.disabled=true;
+ try{await db.doc('passwordResets/'+id).update({status:a?'approved':'rejected',decidedAt:TS});toast(a?'Approved. The merchant can now set a new password.':'Rejected');loadResets()}
+ catch(err){b.disabled=false;toast('Could not update.')}};
+
+// ===== Merchant registration requests =====
+const RLABEL={businessName:'Business',ownerFirst:'Owner first name',ownerLast:'Owner last name',businessType:'Type',branches:'Branches',email:'Email',mobile:'Mobile',businessPhone:'Business phone'};
+const randPass=()=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)};
+let reqs=[];
+async function loadRequests(){
+ $('#rlist').innerHTML='<p class="msg">Loading requests…</p>';
+ try{const s=await db.collection('merchantRequests').orderBy('createdAt','desc').limit(200).get();
+  reqs=s.docs.map(d=>({id:d.id,...d.data()}));drawRequests()}
+ catch(err){$('#rlist').innerHTML='<p class="msg">Could not load requests. Publish the latest Firestore rules first.</p>'}}
+function drawRequests(){
+ if(!reqs.length){$('#rlist').innerHTML='<p class="msg">No registration requests yet.</p>';return}
+ const order={pending:0,approved:1,rejected:2};
+ const list=[...reqs].sort((x,y)=>(order[x.status]??3)-(order[y.status]??3));
+ $('#rlist').innerHTML=list.map(r=>{
+  const when=r.createdAt?r.createdAt.toDate().toLocaleString():'';
+  const kv=Object.keys(RLABEL).filter(k=>r[k]!==undefined&&r[k]!=='').map(k=>`<span>${RLABEL[k]}</span><span>${esc(r[k])}</span>`).join('');
+  const acts=r.status==='pending'?`<div class="pw"><input id="pw-${r.id}" value="${randPass()}" minlength="6" aria-label="Password for this merchant"><button class="btn" data-ap="${r.id}">Approve</button></div><div class="acts" style="margin-top:8px"><button data-rj="${r.id}">Reject</button></div><p class="hint">Login phone = mobile number above. Edit the password if you like (min 6 characters), then press Approve.</p>`:(r.status==='rejected'?`<div class="acts" style="margin-top:8px"><button data-rd="${r.id}">Delete (frees this number to register again)</button></div>`:'');
+  return `<div class="card"><div class="head"><span class="tn">${esc(r.businessName)}</span><span class="stat ${r.status==='approved'?'Delivered':''}">${esc(r.status)}</span></div><small style="color:#6B7A94">${esc(when)}</small><div class="kv">${kv}</div>${acts}</div>`}).join('')}
+$('#rlist').onclick=async e=>{
+ const ap=e.target.closest('button[data-ap]'),rj=e.target.closest('button[data-rj]'),rd=e.target.closest('button[data-rd]');
+ if(rd){const r=reqs.find(x=>x.id===rd.dataset.rd);if(!r||!confirm('Delete this rejected request? '+r.mobile+' will be able to register again.'))return;rd.disabled=true;
+  try{const bt=db.batch();bt.delete(db.doc('merchantRequests/'+r.id));bt.delete(db.doc('phoneIndex/'+r.mobile));await bt.commit();reqs=reqs.filter(x=>x.id!==r.id);drawRequests();toast('Deleted. Number is free again.')}
+  catch(err){rd.disabled=false;toast('Could not delete.')}return}
+ if(rj){if(!confirm('Reject this registration?'))return;rj.disabled=true;
+  try{await CholvoAdminApi.decideMerchantRequest(rj.dataset.rj,'reject');const r=reqs.find(x=>x.id===rj.dataset.rj);if(r)r.status='rejected';drawRequests();toast('Rejected')}
+  catch(err){rj.disabled=false;toast('Could not update.')}return}
+ if(!ap)return;
+ const id=ap.dataset.ap,r=reqs.find(x=>x.id===id),pass=$('#pw-'+id).value.trim();
+ if(pass.length<6){toast('Password must be at least 6 characters.');return}
+ ap.disabled=true;
+ try{
+  // second Firebase app, so creating the merchant login does not sign the admin out
+  const sec=firebase.apps.find(x=>x.name==='sec')||firebase.initializeApp(CFG,'sec'),sa=firebase.auth(sec);
+  const c=await sa.createUserWithEmailAndPassword(r.mobile+'@cholvo.app',pass);
+  const uid=c.user.uid;await sa.signOut();
+  await CholvoAdminApi.decideMerchantRequest(id,'approve',uid);
+  r.status='approved';drawRequests();
+  const box=$('#credBox');box.hidden=false;
+  box.textContent='Approved: '+r.businessName+'\nPhone: '+r.mobile+'\nPassword: '+pass+'\n\nSend these login details to the merchant. The password is not saved anywhere, so copy it now.';
+  const cp=document.createElement('button');cp.className='btn';cp.style.marginTop='10px';cp.textContent='Copy message';
+  cp.onclick=()=>{navigator.clipboard.writeText('Cholvo merchant login\nPhone: '+r.mobile+'\nPassword: '+pass+'\nLogin: '+location.origin).then(()=>toast('Copied'),()=>toast('Copy failed'))};
+  box.appendChild(document.createElement('br'));box.appendChild(cp);window.scrollTo(0,0);
+ }catch(err){ap.disabled=false;toast(err.code==='auth/email-already-in-use'?'This mobile number already has a login.':err.code==='auth/weak-password'?'Password is too weak.':'Could not approve. Try again.')}};
+
+// One-time: block numbers that registered before the duplicate check existed
+$('#lockNums').onclick=async e=>{const b=e.currentTarget;if(!confirm('Lock every mobile number that already has a registration request or a merchant account?'))return;b.disabled=true;
+ try{const [rq,ms]=await Promise.all([db.collection('merchantRequests').get(),db.collection('merchants').get()]);
+  const nums=new Set();rq.docs.forEach(d=>{const m=d.data().mobile;if(m)nums.add(m)});ms.docs.forEach(d=>{const m=d.data().phone;if(m)nums.add(m)});
+  const list=[...nums].filter(p=>/^01[0-9]{9}$/.test(p));
+  for(let i=0;i<list.length;i+=400){const bt=db.batch();list.slice(i,i+400).forEach(p=>bt.set(db.doc('phoneIndex/'+p),{createdAt:TS},{merge:true}));await bt.commit()}
+  toast(list.length+' numbers locked')}
+ catch(err){toast('Could not lock numbers. Publish the latest Firestore rules first.')}
+ b.disabled=false};
+
+// ===== Riders (admin only) =====
+async function loadRiders(){
+ $('#rdlist').innerHTML='<p class="msg">Loading riders…</p>';
+ try{const s=await db.collection('riders').orderBy('name').get();
+  riders=s.docs.map(d=>({id:d.id,...d.data()}));drawRiders()}
+ catch(err){$('#rdlist').innerHTML='<p class="msg">Could not load riders. Publish the latest Firestore rules first.</p>'}}
+const RLAB={firstName:'First name',lastName:'Last name',gender:'Gender',email:'Email',dob:'Date of birth',docType:'Document',docNumber:'Document no.',presentAddress:'Present address',permanentAddress:'Permanent address',city:'City',zone:'Zone',vehicleType:'Vehicle',vehicleNumber:'Vehicle no.',licenseNo:'Licence no.',nomineeName:'Nominee',nomineePhone:'Nominee mobile',nomineeNid:'Nominee NID',nomineeRelation:'Relationship',referralCode:'Referral code'};
+const RDOC={nidFront:'Document front',nidBack:'Document back',utility:'Utility bill',nomFront:'Nominee NID front',nomBack:'Nominee NID back'};
+// ---- Phase 12: every Rider state change goes through the authenticated Admin API (CholvoAdminApi). There is NO Firestore fallback:
+// if a request fails the admin sees the error and nothing is written. Firestore is used here for READS only.
+const riderBusy=new Set();
+// Mirrors the server's fail-closed reading of a rider (display only: the server re-checks everything).
+function riderState(r){
+ const canon=typeof r.status==='string';
+ const login=canon||(typeof r.authUid==='string'&&r.authUid===r.id);
+ let st;
+ if(canon){st=({active:'APPROVED',pending_verification:'PENDING',verification_submitted:'PENDING',rejected:'REJECTED',suspended:'BLOCKED'})[r.status]||'BLOCKED';
+  if(st==='APPROVED'&&(r.approvalStatus==='BLOCKED'||r.approvalStatus==='REJECTED'))st=r.approvalStatus}
+ else st=r.approvalStatus||'PENDING';
+ return{login,st,blocked:st==='BLOCKED',paused:r.active===false,archived:r.archived===true}}
+const riderReasonOk=t=>t.length>=5&&t.length<=240&&(t.match(/[\p{L}\p{N}]/gu)||[]).length>=3;
+function riderButtons(r,s){
+ const id=esc(r.id),b=(a,l,t)=>`<button data-rst="${id}|${a}"${t?` title="${esc(t)}"`:''}>${l}</button>`;
+ if(s.archived)return b('restore','Restore','Bring the rider back into the list. The rider stays blocked and inactive until you unblock and activate.');
+ let h='';
+ if(r.privacyAccepted||r.verification)h+=`<button data-rv="${id}">Review details</button>`;
+ if(s.login){
+  if(s.st==='PENDING')h+=`<button data-rap="${id}">Approve</button><button data-rrj="${id}">Reject</button>`;
+  if(s.st==='APPROVED'||s.st==='REJECTED')h+=b('reopen_review','Set pending','Re-open the KYC review. The rider cannot work until approved again.');
+  h+=s.blocked?b('unblock','Unblock','A rider without approved KYC returns to review, never straight to active.'):b('block','Block','Force offline and stop deliveries');
+ }
+ h+=s.paused?b('activate','Activate','Re-enable an approved rider. This is NOT KYC approval.'):b('deactivate','Deactivate','Pause this rider. Does not change KYC approval.');
+ h+=b('archive','Archive','Hide the rider. Records, KYC papers and delivery history are kept.');
+ return h}
+function drawRiders(){
+ const showArch=$('#rshowArch').checked,nArch=riders.filter(r=>r.archived===true).length;
+ $('#rshowArchL').textContent='Show archived riders ('+nArch+')';
+ if(!riders.length){$('#rdlist').innerHTML='<p class="msg">No riders yet. Add one above.</p>';return}
+ const rank=r=>riderState(r).st==='PENDING'&&r.authUid&&r.privacyAccepted?0:1;
+ const list=riders.filter(r=>showArch||r.archived!==true).sort((a,b)=>rank(a)-rank(b));
+ if(!list.length){$('#rdlist').innerHTML='<p class="msg">No active riders. Tick "Show archived riders" to see archived ones.</p>';return}
+ $('#rdlist').innerHTML=list.map(r=>{const s=riderState(r);return `<div class="card"><div class="head"><span class="tn">${r.riderCode?'#'+esc(r.riderCode)+' · ':''}${esc(r.name)}</span><span class="stat ${s.paused||s.archived?'':'Delivered'}">${s.archived?'Archived':s.paused?'Inactive':'Active'}</span></div>
+  <small style="color:#6B7A94">${esc(r.phone)}${s.login?' · App login · '+esc(s.st)+(r.isOnline?' · ONLINE':' · offline'):' · no app login'}${r.zone?' · '+esc(r.zone):''}${s.archived?' · ARCHIVED':''}</small>
+  <div class="acts" style="margin-top:10px">${riderButtons(r,s)}</div>
+  <div id="rrj-${esc(r.id)}" hidden style="margin-top:10px"><div style="display:grid;gap:6px"><label style="font-size:12px;color:#6B7A94" for="rrjt-${esc(r.id)}">Rejection reason (required, at least 5 characters, saved with the decision)</label><textarea id="rrjt-${esc(r.id)}" rows="3" maxlength="240" placeholder="e.g. National ID photo is blurry"></textarea><div class="acts"><button data-rrjok="${esc(r.id)}">Confirm reject</button><button data-rrjcancel="${esc(r.id)}">Cancel</button></div></div></div>
+  <div id="rvd-${esc(r.id)}" hidden style="margin-top:10px"></div></div>`}).join('')}
+function riderMsg(a,res){
+ if(res&&res.changed===false)return 'No change: the rider was already in that state.';
+ const live=res&&res.activeDelivery?' WARNING: the rider still has an active delivery ('+String(res.activeDelivery.status).replace(/_/g,' ')+'). It was NOT cancelled: reassign it.':'';
+ if(a==='block')return 'Rider blocked and forced offline.'+live;
+ if(a==='unblock')return res.requiresKycReview?'Rider unblocked but NOT active: KYC is not approved, so the rider is back in review ('+String(res.status).replace(/_/g,' ')+').':'Rider unblocked.'+(res.active===false?' Still inactive: press Activate.':'');
+ if(a==='deactivate')return 'Rider deactivated (paused).'+live;
+ if(a==='activate')return 'Rider activated. The rider goes online from the Rider App.';
+ if(a==='reopen_review')return 'Rider set to pending. KYC must be approved again before working.'+live;
+ if(a==='archive')return 'Rider archived. Records, KYC papers and history are kept. Remove the login in Firebase Authentication if the rider must not sign in.';
+ if(a==='restore')return 'Rider restored. Still blocked and inactive until you unblock and activate.';
+ return 'Rider updated.'}
+// One request per rider at a time; buttons of that card are disabled while it runs; the list refreshes only on success.
+async function riderCall(id,btn,fn,okMsg){
+ if(riderBusy.has(id)){toast('Please wait for the current request to finish.');return}
+ riderBusy.add(id);
+ const card=btn.closest('.card'),btns=card?[...card.querySelectorAll('button')]:[btn],label=btn.textContent;
+ btns.forEach(x=>x.disabled=true);btn.textContent='Working…';
+ try{const res=await fn();toast(okMsg(res));await loadRiders()}
+ catch(err){toast((err&&err.message)||'Could not update rider.');btns.forEach(x=>x.disabled=false);btn.textContent=label}
+ finally{riderBusy.delete(id)}}
+async function reviewRider(id,box){
+ if(!box.hidden){box.hidden=true;return}
+ const r=riders.find(x=>x.id===id);if(!r)return;
+ box.hidden=false;box.innerHTML='<p class="msg">Loading papers…</p>';
+ let docs={},readFailed=false;
+ try{const s=await db.collection('riders/'+id+'/docs').get();s.docs.forEach(d=>docs[d.id]=d.data().data)}catch(_){readFailed=true}
+ const img=(src,l)=>typeof src==='string'&&src.startsWith('data:image/')?`<figure style="margin:0"><img src="${esc(src)}" alt="${esc(l)}" class="rvImg" style="width:100%;max-width:150px;border-radius:8px;border:1px solid #dde3ec;cursor:zoom-in"><figcaption style="font-size:11px;color:#6B7A94">${esc(l)}</figcaption></figure>`:`<small style="color:#a52f2b">${esc(l)}: missing</small>`;
+ const rows=Object.keys(RLAB).filter(k=>r[k]).map(k=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:3px 0;border-bottom:1px solid #f0f2f6"><span style="color:#6B7A94">${RLAB[k]}</span><b style="text-align:right;overflow-wrap:anywhere">${esc(r[k])}</b></div>`).join('');
+ const cv=r.verification&&typeof r.verification==='object'?r.verification:null,hasStored=!!(cv&&Array.isArray(cv.documents)&&cv.documents.length),missing=[];
+ if(!r.photo)missing.push('Profile photo');if(!docs.nidFront)missing.push('Document front');
+ const note=(c,t)=>`<p class="msg" style="margin:0;color:${c}">${t}</p>`;
+ let notice='';
+ if(readFailed)notice=note('#a52f2b','Could not load the KYC papers. Do not approve until they load: the server refuses approval without them.');
+ else if(!hasStored)notice=missing.length?note('#a52f2b','KYC evidence incomplete, missing: '+esc(missing.join(', '))+'. The server will refuse approval until these exist.'):note('#1f7a3d','KYC evidence present (profile photo and document front). The server re-checks this when you approve.');
+ const stored=hasStored?note('#6B7A94','KYC submitted through private storage: '+cv.documents.map(d=>esc(d.type||'document')).join(', ')+'. Previews are not shown here: private files are never exposed through public links.'):'';
+ const vline=cv?note('#6B7A94','Verification: <b>'+esc(cv.status||'unknown')+'</b>'+(cv.rejectionReason?' · Reason: '+esc(cv.rejectionReason):'')):'';
+ box.innerHTML=`<div style="display:grid;gap:10px">${vline}${notice}${stored}${rows}<div style="display:flex;flex-wrap:wrap;gap:10px">${img(r.photo,'Profile photo')}${Object.keys(RDOC).map(k=>img(docs[k],RDOC[k])).join('')}</div></div>`;
+ box.querySelectorAll('.rvImg').forEach(i=>i.onclick=()=>{i.style.maxWidth=i.style.maxWidth==='100%'?'150px':'100%'})}
+// Approval = the server's KYC review. It checks the KYC evidence and allocates riderCode from config/riderCounter (10001, 10002, ...)
+// exactly as the old client transaction did. The client no longer touches riders/ or config/riderCounter.
+function approveRider(id){return CholvoAdminApi.reviewRiderKyc(id,'approve')}
+$('#rf').onsubmit=async e=>{e.preventDefault();
+ const name=$('#rn').value.trim(),phone=$('#rp').value.trim();
+ if(!name){toast('Enter rider name.');return}
+ if(!/^01[0-9]{9}$/.test(phone)){toast('Mobile must be 11 digits, like 01712345678.');return}
+ const pw=$('#rpw').value,b=e.target.querySelector('button');b.disabled=true;
+ try{
+  if(pw){
+   if(pw.length<6){toast('Password must be at least 6 characters.');b.disabled=false;return}
+   const r=await fetch('/api/create-rider',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await auth.currentUser.getIdToken(),name,phone,password:pw,vehicleType:$('#rvt').value.trim(),vehicleNumber:$('#rvn').value.trim()})});
+   const j=await r.json().catch(()=>({}));
+   if(!r.ok||!j.ok){const m={exists:'This mobile number already has a Rider App login.',weak_password:'Password is too weak.',not_admin:'Please log in again.',no_secret_live:'Server key is not set up (FIREBASE_SA_LIVE).',no_secret_test:'Server key is not set up (FIREBASE_SA_TEST).'};toast(m[j.code]||'Could not create the rider login ('+(j.code||r.status)+').');b.disabled=false;return}
+   e.target.reset();toast('Rider added with app login');loadRiders();b.disabled=false;return}
+  // RETAINED direct write (Phase 12 scope): a rider WITHOUT app login has no API yet. See CHOLVO-phase12-rider-admin-report.md.
+  await db.collection('riders').add({name,phone,active:true,createdAt:TS});e.target.reset();toast('Rider added');loadRiders()}
+ catch(err){toast('Could not add rider.')}b.disabled=false};
+$('#rshowArch').onchange=drawRiders;
+$('#rdlist').onclick=async e=>{
+ const q=sel=>e.target.closest(sel),rv=q('button[data-rv]'),rst=q('button[data-rst]'),rap=q('button[data-rap]'),rrj=q('button[data-rrj]'),ok=q('button[data-rrjok]'),cn=q('button[data-rrjcancel]');
+ if(rv){reviewRider(rv.dataset.rv,$('#rvd-'+rv.dataset.rv));return}
+ if(rrj){const box=$('#rrj-'+rrj.dataset.rrj);box.hidden=!box.hidden;if(!box.hidden)box.querySelector('textarea').focus();return}
+ if(cn){$('#rrj-'+cn.dataset.rrjcancel).hidden=true;return}
+ if(rap){const id=rap.dataset.rap;riderCall(id,rap,()=>approveRider(id),()=>'Rider approved. The server checked the KYC evidence and assigned the rider code.');return}
+ if(ok){const id=ok.dataset.rrjok,ta=$('#rrjt-'+id),reason=ta.value.trim();
+  if(!riderReasonOk(reason)){toast('Enter a specific reason (at least 5 characters).');ta.focus();return}
+  riderCall(id,ok,()=>CholvoAdminApi.reviewRiderKyc(id,'reject',reason),()=>'Rider rejected. The reason was saved.');return}
+ if(rst){const[id,a]=rst.dataset.rst.split('|');
+  const ask={block:'Block this rider? They are forced offline and cannot receive deliveries.',reopen_review:'Set this rider back to pending? They cannot work until KYC is approved again.',archive:'Archive this rider? The rider is hidden and blocked; records, KYC papers and delivery history are kept (nothing is deleted). The rider\'s login, if any, must be removed in Firebase Authentication.'}[a];
+  if(ask&&!confirm(ask))return;
+  riderCall(id,rst,()=>CholvoAdminApi.setRiderState(id,a),res=>riderMsg(a,res))}};
+
+// ===== Rider cash (admin) =====
+$('#rcF').onsubmit=async e=>{e.preventDefault();const v=Number($('#rcFee').value),b=e.target.querySelector('button');
+ if(!(v>=0)){toast('Enter a number.');return}b.disabled=true;
+ try{await db.doc('config/riderSystem').set({perDelivery:v},{merge:true});toast('Saved')}catch(err){toast('Could not save.')}b.disabled=false};
+$('#ntF').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
+ try{await db.doc('config/riderSystem').set({notifTitle:$('#ntTitle').value.trim(),notifBody:$('#ntBody').value.trim()},{merge:true});toast('Saved')}catch(err){toast('Could not save.')}b.disabled=false};
+async function loadRiderCash(){
+ $('#rcBox').innerHTML='<p class="msg">Loading Wallet Ledger…</p>';
+ try{
+  const [cfgS,result]=await Promise.all([db.doc('config/riderSystem').get(),CholvoAdminApi.getRiderWallets()]);
+  $('#rcFee').value=cfgS.exists&&cfgS.data().perDelivery?cfgS.data().perDelivery:'';
+  $('#ntTitle').value=cfgS.exists&&cfgS.data().notifTitle||'';
+  $('#ntBody').value=cfgS.exists&&cfgS.data().notifBody||'';
+  const wallets=result.wallets||[];
+  const money=n=>'৳'+(Number(n||0)/100).toLocaleString('en-BD',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const when=v=>{if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString()};
+  if(!wallets.length){$('#rcBox').innerHTML='<p class="msg">No Wallet projection records yet. This is expected until the settlement engine posts the first ledger entries.</p>';return}
+  $('#rcBox').innerHTML='<div class="stats"><div class="card stat2"><b>'+wallets.length+'</b><small>Wallet accounts</small></div><div class="card stat2"><b>'+wallets.filter(w=>w.balanceMinor>0).length+'</b><small>Company owes riders</small></div><div class="card stat2"><b>'+wallets.filter(w=>w.balanceMinor<0).length+'</b><small>Riders owe company</small></div></div>'+wallets.map(w=>{
+   const positive=w.balanceMinor>0,negative=w.balanceMinor<0;
+   const label=positive?'Cholvo owes rider':negative?'Rider owes Cholvo':'Settled';
+   const recent=(w.transactions||[]).map(t=>'<div class="kv"><span>'+esc(t.entryType||'Entry')+'</span><span>'+(t.amountMinor>0?'+':'')+money(t.amountMinor)+' · '+esc(t.status||'posted')+' · '+esc(when(t.createdAt))+'</span></div>').join('');
+   return '<div class="card"><div class="head"><span class="tn">'+esc(w.riderName)+' · '+esc(w.riderPhone||w.riderUid)+'</span><span class="stat '+(positive?'Delivered':negative?'Cancelled':'')+'">'+label+'</span></div><div class="kv"><span>Wallet balance</span><b>'+money(w.balanceMinor)+'</b><span>Withdrawable</span><b>'+money(w.withdrawableMinor)+'</b><span>Currency</span><span>'+esc(w.currencyCode)+'</span><span>Ledger version</span><span>'+esc(w.ledgerVersion)+'</span></div><details><summary>Recent transactions ('+(w.transactions||[]).length+')</summary>'+(recent||'<p class="hint">No ledger entries.</p>')+'</details></div>';
+  }).join('');
+ }catch(err){$('#rcBox').innerHTML='<p class="err">Could not load Wallet data: '+esc(err.message||'API error')+'</p>'}
+}
+// Local-only demo preview. Synthetic records are never sent to Firebase or the Admin API.
+let riderWalletDemoVisible = false;
+$('#rcDemoToggle').onclick=()=>{
+ riderWalletDemoVisible=!riderWalletDemoVisible;
+ const box=$('#rcDemoBox'),button=$('#rcDemoToggle');
+ button.textContent=riderWalletDemoVisible?'Hide Demo Preview':'Show Demo Preview';
+ button.setAttribute('aria-expanded',String(riderWalletDemoVisible));
+ box.hidden=!riderWalletDemoVisible;
+ if(!riderWalletDemoVisible){box.innerHTML='';return}
+ const demo=[
+  {name:'Demo Rider — Rahim',phone:'01XXXXXXXXX',balance:125000,withdrawable:100000,version:3,label:'Cholvo owes rider',entries:[['Delivery earning','+৳1,250.00'],['Cash settlement','+৳500.00'],['Withdrawal pending','৳0.00']]},
+  {name:'Demo Rider — Karim',phone:'01XXXXXXXXX',balance:-45000,withdrawable:0,version:2,label:'Rider owes Cholvo',entries:[['Restaurant payment','-৳600.00'],['Order collection','+৳150.00']]},
+  {name:'Demo Rider — Salma',phone:'01XXXXXXXXX',balance:0,withdrawable:0,version:0,label:'Settled',entries:[['Opening balance','৳0.00']]}
+ ];
+ box.innerHTML='<div class="note" style="margin-top:12px"><b>DEMO DATA — NOT REAL BALANCE</b><br>এই তথ্য সম্পূর্ণ কাল্পনিক; কোনো Rider, Order বা Payment-এর সঙ্গে সম্পর্কিত নয়।</div>'+
+ '<div class="stats"><div class="card stat2"><b>3</b><small>Demo wallets</small></div><div class="card stat2"><b>1</b><small>Demo: Cholvo owes rider</small></div><div class="card stat2"><b>1</b><small>Demo: rider owes Cholvo</small></div></div>'+
+ demo.map(w=>'<div class="card"><div class="head"><span class="tn">'+esc(w.name)+' · '+esc(w.phone)+'</span><span class="stat">'+w.label+'</span></div><div class="kv"><span>Wallet balance</span><b>'+((w.balance>0?'+':'')+'৳'+(w.balance/100).toLocaleString('en-BD',{minimumFractionDigits:2}))+'</b><span>Withdrawable</span><b>৳'+(w.withdrawable/100).toLocaleString('en-BD',{minimumFractionDigits:2})+'</b><span>Currency</span><span>BDT</span><span>Ledger version</span><span>'+w.version+'</span></div><details open><summary>Demo transactions ('+w.entries.length+')</summary>'+w.entries.map(e=>'<div class="kv"><span>'+esc(e[0])+'</span><span>'+esc(e[1])+' · DEMO</span></div>').join('')+'</details></div>').join('');
+};
+// ===== Merchant-only charge lists =====
+const DEFAULT_CHARGES=`  <span class="section-kicker">DELIVERY CHARGE LIST</span><h2>Cholvo delivery charge list</h2>
+  <p class="sub">Everything Moves With Cholvo. Cake, parcel ও food delivery-র চার্জের নিয়ম।</p>
+
+  <div class="ch-card">
+   <h3>🎂 Cake delivery charge list</h3>
+   <div class="ch-scroll"><table class="ch-table">
+    <thead><tr><th>কেকের ওজন</th><th>১ থেকে ৫ কিলোমিটারের মধ্যে ডেলিভারি চার্জ</th><th>৫ কিলোমিটারের পর প্রতি কিলোমিটারে এড হবে</th></tr></thead>
+    <tbody>
+      <tr><td>½ - ১ পাউন্ড</td><td>১০০/-</td><td>১০ টাকা</td></tr>
+      <tr><td>১½ - ২ পাউন্ড</td><td>১২০/-</td><td>১০ টাকা</td></tr>
+      <tr><td>২½ - ৩ পাউন্ড</td><td>১৪০/-</td><td>১০ টাকা</td></tr>
+      <tr><td>৩½ - ৪ পাউন্ড</td><td>১৬০/-</td><td>১০ টাকা</td></tr>
+      <tr><td>৪½ - ৫ পাউন্ড</td><td>২০০/-</td><td>১০ টাকা</td></tr>
+      <tr><td>৫½ - ৬ পাউন্ড</td><td>২২০/-</td><td>১৫ টাকা</td></tr>
+      <tr><td>৬½ - ৭ পাউন্ড</td><td>২৪০/-</td><td>১৫ টাকা</td></tr>
+      <tr><td>৭½ - ৮ পাউন্ড</td><td>২৬০/-</td><td>২০ টাকা</td></tr>
+      <tr><td>৮½ - ৯ পাউন্ড</td><td>২৮০/-</td><td>২০ টাকা</td></tr>
+      <tr><td>৯½ - ১০ পাউন্ড</td><td>৩০০/-</td><td>২০ টাকা</td></tr>
+    </tbody>
+   </table></div>
+   <div class="ch-note"><b>⭕ টিয়ার কেক:</b> এক পাউন্ড থেকে শুরু করে প্রত্যেকটা টু-টিয়ার কেক এ চার্জের সাথে এক্সট্রা ২০ টাকা এড হবে.! এবং সে ক্ষেত্রে যদি থ্রী-টিয়ার কেক হয় তাহলে ৪০ টাকা ফোর্থ টিয়ার হলে ৬০ টাকা, এবং যদি অতিরিক্ত হাইড হয়ে যায় কিংবা বক্স অতিরিক্ত বড় সাইজের হয়ে গেলে সে ক্ষেত্রে আরো বেড়ে যাবে.!</div>
+   <div class="ch-note"><b>⭕ নোট:</b> উপরের লিখিত সম্পূর্ণ চার্জটা প্রযোজ্য হবে :- কাপ্তাই রাস্তার মাথা / অক্সিজেন / সিটি গেইট / হালিশহর এ ব্লক বি ব্লক / বন্দর কাস্টম হাউস পর্যন্ত / এই লোকেশনের পরে যদি কোন কেক ডেলিভারি হয় তাহলে রেগুলার চার্জের সাথে ১০০ টাকা এক্সট্রা এড হবে এবং সেটা কেকের পাউন্ড এর উপর ডিপেন্ড করে আরো বাড়তে পারে।<br>(এবং কেক যদি অতিরিক্ত বড় হওয়ার কারণে কিংবা বক্সের সমস্যা হওয়ার জন্য লোকাল কোন ট্রান্সপোর্ট এর মাধ্যমে ডেলিভারি করতে হয় তাহলে ডেলিভারি চার্জের সাথে লোকাল ট্রান্সপোর্ট এর ভাড়া ৬০% পে করতে হবে। সেটা আপনি করেন কিংবা আপনার কাস্টমার যে কেউ একজন করলেই হচ্ছে) 💥</div>
+   <div class="ch-note soft">⭕ Cholvobd সবসময় কাস্টমার অনুযায়ী সার্ভিস প্রদান করে থাকে।</div>
+  </div>
+
+  <div class="ch-card">
+   <h3>📦 Parcel delivery charge list</h3>
+   <div class="ch-items">
+    <div class="ch-item"><span class="ch-num">1</span><div><h4>Standard Parcel Delivery</h4><p>Standard Delivery এর ক্ষেত্রে কোম্পানির নিয়ম অনুযায়ী পার্সেল রিসিভ তারিখ থেকে ২ দিনের মধ্যে চট্টগ্রাম এ ডেলিভারি দেওয়া হবে। কাপ্তাই রাস্তার মাথা / অক্সিজেন / সিটি গেইট / হালিশহর এ ব্লক বি ব্লক / বন্দর কাস্টম হাউস পর্যন্ত / এই লোকেশনের মধ্যে ডেলিভারী চার্জ <b>৮০ টাকা</b> এবং কাপ্তাই রাস্তার মাথা / অক্সিজেন / সিটি গেইট / হালিশহর এ ব্লক বি ব্লক / বন্দর কাস্টম হাউস পর্যন্ত / এই লোকেশনের পরে পার্সেল ডেলিভারীর ক্ষেত্রে ডেলিভারি চার্জ <b>প্রতি কিলোমিটার ২০ টাকা</b> করে এড হবে।</p></div></div>
+    <div class="ch-item"><span class="ch-num">2</span><div><h4>Instant Parcel Delivery</h4><p>Instant Parcel Delivery এর ক্ষেত্রে পার্সেল রিসিভ এর সাথে সাথে পার্সেল ডেলিভারি দেওয়া হবে। পার্সেল ডেলিভারির ক্ষেত্রে প্রথম ৫ কিলোমিটার <b>১০০ টাকা</b> ডেলিভারি চার্জ এবং পরবর্তী প্রতি কিলোমিটার এ <b>১০ টাকা</b> করে এড হবে এবং পার্সেল এর ওজন হিসেবে Cholvo Support এর সাথে যোগাযোগের ভিত্তিতে ডেলিভারি চার্জ কম/বেশী হতে পারে।</p></div></div>
+   </div>
+   <div class="ch-warn">⚠️ সতর্কবার্তা: কোনো প্রকার গ্লাস জাতীয় পার্সেল ডেলিভারি করা থেকে বিরত থাকুন।</div>
+  </div>
+
+  <div class="ch-card">
+   <h3>🍔 Food delivery</h3>
+   <div class="ch-items">
+    <div class="ch-item"><span class="ch-num">3</span><div><h4>Food Delivery</h4><p>Food Delivery এর ক্ষেত্রে ভেন্ডর এবং Cholvo অর্ডার টিম এর সাথে কথা বলে লোকেশন এর ভিত্তিতে ডেলিভারি চার্জ প্রযোজ্য হবে।</p></div></div>
+   </div>
+  </div>`;
+async function loadCharges(){
+ $('#chInfo').textContent='Loading…';
+ try{const d=await db.doc('private/charges').get();
+  if(d.exists&&d.data().html){$('#chText').value=d.data().html;$('#chInfo').textContent='Published. Merchants see this after login.'}
+  else{$('#chText').value=DEFAULT_CHARGES;$('#chInfo').textContent='Not published yet. Press Save to publish this list for merchants.'}}
+ catch(err){$('#chInfo').textContent='Could not load. Publish the latest Firestore rules first.'}}
+$('#chDef').onclick=()=>{$('#chText').value=DEFAULT_CHARGES;$('#chInfo').textContent='Default loaded. Press Save to publish.'};
+$('#chSave').onclick=async()=>{const b=$('#chSave');b.disabled=true;
+ try{await db.doc('private/charges').set({html:$('#chText').value,updatedAt:TS});$('#chInfo').textContent='Saved. Merchants will see it after login.';toast('Charge lists saved')}
+ catch(err){toast('Could not save.')}b.disabled=false};
+</script>
+</body>
+</html>

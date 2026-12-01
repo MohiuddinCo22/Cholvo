@@ -1,0 +1,1331 @@
+diff --git a/CHOLVO-phase12-rider-admin-report.md b/CHOLVO-phase12-rider-admin-report.md
+new file mode 100644
+index 0000000..ff4591e
+--- /dev/null
++++ b/CHOLVO-phase12-rider-admin-report.md
+@@ -0,0 +1,112 @@
++# CHOLVO Phase 12 — Rider Admin Backend Integration: Report
++
++Source of truth: `CHOLVO-phase11-merchant-admin-integration.zip` (worked on a separate copy; the upload itself was not modified).
++**Nothing was deployed. No Firebase, Cloudflare, Production or Staging resource was contacted. No live data was read or written.** The sandbox has no network; all tests use in-memory fakes.
++
++> ## Read this first — deployment prerequisites
++> 1. **`window.CHOLVO_API_BASE` is not set anywhere in the website source** (Phase 11 deliberately left it to the environment config). Until it is set, every Rider button that now uses the API (approve, reject, block, unblock, activate, deactivate, set pending, archive, restore) **fails closed with "Admin API is not configured"**. Before Phase 12 these Rider actions worked through Firestore alone, so this is a real change in operating requirements, the same one Merchant/Order admin actions already have.
++> 2. The signed-in admin needs an active `adminMemberships/{uid}` record and an `admin`/`super_admin` role claim (Phase 5 identity); the legacy e-mail-only admin has no access to these endpoints.
++> 3. The backend with the new route `PATCH /api/admin/riders/{riderUid}/status` must be deployed and the admin origin allowed in `ALLOWED_ORIGINS`.
++> 4. **`website/functions/api/create-rider.js` is still the OLD version** (see §9, finding F1).
++
++## 1. Audit summary (full text: `PHASE12-AUDIT.md`, written before any edit)
++- Baseline measured first: backend `npm test` 230 tests / 229 pass / 0 fail / 1 skip; `check`, `static-check`, `node --check admin-api.js`, and the inline `admin.html` script all OK.
++- `reviewRiderKyc()` (the existing `POST /api/admin/riders/{riderUid}/verification`) was inspected and **reused, not duplicated**. Its rider-KYC code was byte-identical to my Phase 11 version.
++- Meaning of the fields: `approvalStatus`/canonical `status` = KYC + sanction; `active` = reversible operational pause that never grants eligibility; eligibility = login-linked ∧ status active ∧ `active !== false` ∧ online.
++- The legacy dashboard did: client-side approve transaction (`riderCounter`), `approvalStatus` writes for any→any transitions (BLOCKED→APPROVED without any KYC check), `active` toggles, and **hard deletes** of rider docs.
++
++## 2. Files changed (vs the uploaded baseline; 11 files, +1044 / −33)
++| File | Change |
++|---|---|
++| `backend/functions/_shared/admin/riders.js` | **new** — `setRiderAdminState()` |
++| `backend/functions/api/admin/riders/[riderUid]/status.js` | **new** — route `PATCH` (+`OPTIONS`) |
++| `backend/functions/_shared/logistics/service.js` | `reviewRiderKyc`: meaningful-reason check; audit now carries `reason` and `riderCode` (approve/reject logic untouched) |
++| `backend/functions/_shared/compat/legacy-schema.js` | `normalizeRider`: an admin's deliberate Deactivate is not reported as "drift" (effective status unchanged: still not eligible) |
++| `website/admin-api.js` | new Rider methods; **error-message extraction fixed** (see §7); Merchant/Order methods untouched |
++| `website/admin.html` | Rider section only (markup line 150 + lines 493–601) |
++| `backend/tests/phase12-rider-admin.test.js` | **new**, 32 tests |
++| `backend/tests/phase12-admin-api-adapter.test.js` | **new**, 10 tests |
++| `backend/tests/phase12-admin-ui.test.js` | **new**, 19 tests |
++| `backend/tests/phase11-routes.test.js` | the two rider admin routes added to the route auth/CORS list |
++| `PHASE12-AUDIT.md`, this report | documents |
++A line-by-line diff of `admin.html` shows changes **only** at the markup insertion and inside the Rider block; Merchant/Order/Dispatch/Cash code is byte-identical.
++
++## 3. APIs
++### Reused (unchanged contract): `POST /api/admin/riders/{riderUid}/verification` `{decision:"approve"|"reject", reason?}`
++Admin only. Approve requires evidence (canonical: `verification.status==="submitted"`; legacy: `PENDING` + `photo` + `riders/{uid}/docs/nidFront`), else `409 KYC_NOT_SUBMITTED`; allocates `riderCode` from `config/riderCounter` (default 10001, keeps an existing code); writes the legacy mirror; audit event.
++Two hardening changes only: reject now needs a **meaningful reason** (≥5 characters including ≥3 letters/digits in any script; previously 3 characters of anything), and the audit event records the reason / assigned code.
++
++### New: `PATCH /api/admin/riders/{riderUid}/status` — body `{ "action": … }`, nothing else allowed
++| action | Behaviour (all idempotent: repeating returns `changed:false`, writes nothing, no audit) |
++|---|---|
++| `block` | login-linked riders only. legacy: `approvalStatus=BLOCKED`; canonical: `status=suspended` + mirror. Forces `isOnline/online=false` and the presence record offline. Records `blockedAt/By/From`. Does **not** touch `active`, name, phone, KYC data. Reports a live delivery (`activeDelivery`) but never cancels it. |
++| `unblock` | Returns to **ACTIVE only if KYC approval is demonstrable** (canonical `verification.status` approved/legacy_approved; legacy: `privacyAccepted` ∧ `photo` ∧ `approvedAt` ∧ `docs/nidFront`). Otherwise back to review (`pending`/`verification_submitted`, or `rejected` if it was rejected). Response `requiresKycReview`. Never online. |
++| `deactivate` / `activate` | Toggles the `active` pause (+ offline on deactivate). `activate` refuses blocked (`RIDER_BLOCKED`) and not-approved (`RIDER_NOT_APPROVED`) riders: activation is not approval. |
++| `reopen_review` | ("Set pending") login riders that are active/rejected → pending review, offline. Canonical riders are marked `submitted` only when evidence exists, so the review endpoint can approve them later. Refused while blocked. |
++| `archive` | Soft delete: rider blocked + inactive + `archived`, offline. **Refused (`RIDER_HAS_ACTIVE_DELIVERY`)** while an active delivery assignment or a live legacy order exists. Nothing is deleted. |
++| `restore` | Clears `archived`; the rider stays blocked/inactive until explicit unblock and activate. |
++Errors: `ADMIN_ONLY` 403, `UNAUTHENTICATED` 401, `RIDER_NOT_FOUND` 404, `INVALID_RIDER_ACTION`/`FIELD_NOT_ALLOWED`/invalid id 400, `RIDER_NO_LOGIN`, `RIDER_BLOCKED`, `RIDER_ARCHIVED`, `RIDER_NOT_APPROVED`, `RIDER_HAS_ACTIVE_DELIVERY` 409. Both schemas supported. Every change is one atomic transaction (rider, presence, audit). Writes use nested-path `patch`, so unrelated fields and Timestamp types are untouched.
++
++## 4. Workflows (A–F)
++| | Requirement | Result |
++|---|---|---|
++| A | Approve via existing KYC API, riderCode preserved, no approval without evidence | **Migrated.** `approveRider(id)` now calls the API. riderCode behaviour verified by tests before replacing the client transaction (10001 start, sequential, configured counter, existing code kept, 3 concurrent approvals → 3 distinct codes). |
++| B | Reject with a real reason, reason UI, audit | **Migrated.** Inline reason panel (textarea, validated in UI, adapter and server); reason stored on the rider and in the audit event. |
++| C | Block/Unblock, both schemas, admin only, forced offline, no KYC bypass, audit | **Migrated** (new API). |
++| D | Activate/Deactivate without confusing KYC | **Migrated** (new API; see table above). |
++| E | Deletion | **Hard delete removed; replaced by Archive** (reasoning in §6). |
++| F | Details & KYC documents | Preserved; Firestore **read-only**; added an evidence-complete/incomplete notice and a private-storage KYC summary. Images only from in-page `data:` URLs (never public links); storage paths are not rendered. |
++
++## 5. Dashboard behaviour (UI differences you will see)
++Kept: card layout, colours, `#riderCode` display, Review details with image zoom, Active/Inactive badge, Add-rider form (with and without login), no-login riders.
++Changed on purpose: buttons now follow the server rules — **Approve/Reject only for pending riders; "Set pending" for active/rejected riders; Unblock instead of "Approve" for blocked riders** (the old panel allowed BLOCKED→APPROVED with no KYC check); to reject an already-approved rider use Set pending first, then Reject. **"Delete" → "Archive"** with a confirmation that says nothing is deleted and that the Firebase Auth login must be removed separately. New "Show archived riders (N)" toggle and Restore. Loading state ("Working…"), all buttons of the card disabled while a request runs, second click refused, list refreshed only after success, server message shown on failure.
++
++## 6. Why Archive instead of Delete (E)
++References to a rider exist in `deliveries.riderUid`, `riderActiveAssignments`, `riderPresence`, `riderPayments.riderId`, denormalised order rider fields and audit logs. A hard delete also cannot remove the Firebase Authentication account (this backend has no Admin credentials), and a deleted profile with a live login leaves the rider locked out and the phone number unusable. So the existing record is kept; Archive makes the rider ineligible and hidden, and the UI/response tell the admin to remove the login in Firebase Authentication if needed.
++
++## 7. Adapter (`website/admin-api.js`)
++Added `reviewRiderKyc`, `setRiderState`, `blockRider`, `unblockRider`, `activateRider`, `deactivateRider`, `reopenRiderReview`, `archiveRider`, `restoreRider`: Firebase ID token in `Authorization`, correct method/endpoint, id/action/decision/reason validated **before** any request, friendly messages for every new error code, no Firestore code in the file (tested), no retry, no fallback.
++**Pre-existing bug fixed:** `request()` read the error code from `body.code`, but the backend sends `{ok:false,error:{code,message}}`, so friendly messages never appeared and every failure showed "Admin API request failed (409)". It now reads `error.code`/`error.message` (and still accepts the old shape). Merchant/Order *method source* is byte-identical (SHA-256 per method, asserted in tests); those flows only benefit from better error text.
++
++## 8. Remaining direct Firestore operations in the Rider area
++| Where (admin.html line) | Operation | Classification |
++|---|---|---|
++| 489 | read `riders` list | Intentionally read-only |
++| 557 | read `riders/{id}/docs` (private base64 KYC, admin session only) | Intentionally read-only |
++| 328, 272, 235 | read riders for the order-assignment list / dashboard / backup | Intentionally read-only |
++| 586 | `riders.add` — rider **without app login** | **Still requiring migration** (no endpoint exists; outside A–F). Retained so Rider creation is not removed; commented in code. Under the prepared post-cutover rules this write would be refused. |
++| 358 | `orders/{tn}.update` clearing `riderId/riderName/…` (Orders tab "unassign") | Still requiring migration — Orders/dispatch area, not Rider management |
++| 606, 608 | `config/riderSystem` (fee, notification text) | Out of scope by instruction; retained |
++| 612–633 | `riderPayments` read/approve/record cash | Out of scope by instruction; retained |
++**Removed in this phase** (confirmed by diffing against the baseline): client transaction on `riders` + `config/riderCounter`, `approvalStatus` update (reject / block / set pending), `active` update, and the hard deletes of `riders/{id}` and `riders/{id}/docs/*`.
++Note: Firestore rules are unchanged and not deployed, so the old direct-write paths remain *permitted by rules* for any other client until the post-cutover rules are applied.
++
++## 9. Findings and known limitations
++- **F1 — KYC bypass still exists in `create-rider.js`.** The website's `functions/api/create-rider.js` still creates riders directly as `APPROVED` with no KYC and no `riderCode`. My Phase 11 PENDING version exists in `backend/patches/website/` but was never applied to the website source. I did **not** change it: doing so alters working behaviour (new riders could not work until KYC is submitted, and the Rider App has no KYC upload for them yet) and needs your decision (R9).
++- Riders that were approved without KYC (that route, or by hand): if blocked and then unblocked they return to **review**, not active, and — having no evidence — cannot be approved. This is the intended "no KYC bypass"; the remedy is KYC through the Rider App (R9).
++- **Blocking does not stop a delivery already accepted** (pre-existing Phase 10/11 gap: the rider delivery actions do not re-check rider status). Block reports the live delivery and warns the admin; Archive refuses while one exists.
++- Archive's check of live *legacy* orders (assigned by the old panel without a `deliveries` record) runs just before the transaction, so a delivery assigned in that instant could slip through.
++- The Firebase Auth account is never touched by any action.
++- Admin-created riders without login: only Deactivate/Activate/Archive/Restore (block/unblock/review are meaningless without a login and answer `RIDER_NO_LOGIN`).
++- The order-assignment dropdown still lists any rider with `active !== false` (including pending ones); the dispatch API refuses ineligible riders (unchanged behaviour).
++- Reject reason minimum raised from 3 to 5 meaningful characters (API contract change).
++
++## 10. Security checks (each is covered by a test unless noted)
++Admin-only on all 7 actions and the review (operations, rider, merchant, customer, role-less → 403; missing user → 401; no writes on refusal) · 401 without Bearer and CORS refusal for both rider admin routes · strict body (`FIELD_NOT_ALLOWED`), id pattern, no `delete` action · no Firestore fallback and no Firestore code in the adapter · duplicate clicks → one request · concurrency (3 simultaneous blocks → 1 write, 1 audit; 3 simultaneous approvals of one rider → 1 success; 3 different riders → 3 distinct codes) · KYC evidence enforced for approve and for unblock-to-active · KYC data never deleted by any action · no public URLs for KYC images, rejection reasons and names HTML-escaped (XSS test) · atomic commit (failed commit leaves nothing) · audit event on every change, none on no-ops.
++Mutation checks (broke the code on purpose, confirmed tests fail, restored): removing the KYC evidence condition on unblock (3 tests failed), removing the admin check (1 failed), removing the duplicate-click guard (2 failed), adding a Firestore fallback after an API failure (3 failed).
++
++## 11. Test results (actual runs)
++| Command | Result |
++|---|---|
++| `npm --prefix backend test` | **295 tests — 294 PASS, 0 FAIL, 1 SKIP** (baseline was 230 / 229 / 0 / 1) |
++| `npm --prefix backend run check` | PASS (exit 0) |
++| `npm --prefix backend run static-check` | PASS (exit 0) |
++| `node --check website/admin-api.js` | PASS (exit 0) |
++| inline script of `website/admin.html` (`node --check`) | PASS (exit 0) |
++New tests: **65, all PASS, 0 FAIL, 0 SKIP** — `phase12-rider-admin` 32 · `phase12-admin-api-adapter` 10 · `phase12-admin-ui` 19 · `phase11-routes` +4 (route auth/CORS for the two rider routes). Existing tests unchanged: 230 → still 229 pass + 1 skip. Merchant Admin: `phase11-admin-merchants` 6/6 PASS, plus 4 adapter tests proving the Merchant methods are byte-identical and behave as before.
++The 1 SKIP is the real-`jose` JWT block (`jose` is not installed here): **NOT RUN**.
++
++**NOT RUN (do not read as passed):** browser end-to-end of the dashboard (the UI tests execute the real Rider code against a stub DOM, not a browser: layout, CSS, real clicks and `confirm()` dialogs are untested) · real `jose` JWT verification · Firebase Emulator and Firestore rules · real Firestore transaction behaviour (modelled by an in-memory fake) · any live API call · deployment.
++
++## 12. Confirmation
++No deployment, no Firebase/Cloudflare command, no network call, no change to any live database or credential, no new repository or project. The uploaded ZIP was extracted to a separate working copy; the Merchant Admin integration was left intact (tests above).
+diff --git a/PHASE12-AUDIT.md b/PHASE12-AUDIT.md
+new file mode 100644
+index 0000000..3edfc78
+--- /dev/null
++++ b/PHASE12-AUDIT.md
+@@ -0,0 +1,22 @@
++# Phase 12 — Pre-change Audit (Rider Admin)
++
++Baseline (uploaded ZIP, untouched copy): backend `npm test` **230 tests / 229 pass / 0 fail / 1 skip** (real-jose block, `jose` not installed); `npm run check` OK; `npm run static-check` OK; `node --check website/admin-api.js` OK; inline script of `website/admin.html` passes `node --check`.
++
++## What exists
++**Backend.** `POST /api/admin/riders/{riderUid}/verification` → `reviewRiderKyc()` (logistics/service.js; rider-KYC section byte-identical to my Phase 11). Admin-only, transactional. Approve needs: canonical `verification.status==="submitted"`, or legacy `PENDING` + evidence (`photo` on the rider doc **and** `riders/{uid}/docs/nidFront`). Allocates `riderCode` from `config/riderCounter` (default 10001, `tx.set` next+1), keeps an existing code, writes the legacy mirror, audit event. Reject needs a reason (min 3). **No** rider block/unblock/activate/archive endpoint exists. `admin/` pattern to follow: `_shared/admin/merchants.js` (`requireAdmin`, `id()`, idempotent same-state replies, audit).
++**Schemas.** Legacy rider: `riders/{authUid}` with `approvalStatus` PENDING|APPROVED|REJECTED|BLOCKED, `active` (default true), `isOnline`, `approvedAt`, `riderCode`, `privacyAccepted`, `photo`; KYC images are base64 in `riders/{uid}/docs/*`. Riders added by the admin form without a login have a random doc id, no `authUid`, no `approvalStatus`. Canonical rider: string `status` (pending_verification|verification_submitted|active|rejected|suspended) is authoritative; `approvalStatus/active/isOnline/name/authUid` are server-written mirrors. `normalizeRider()` fails closed: BLOCKED/REJECTED mirror or `active:false` on an otherwise active rider ⇒ not eligible.
++**Meaning of the three fields.** `approvalStatus`/`status` = KYC + admin sanction state. `active` = reversible operational pause (legacy "Deactivate"); it never grants eligibility. Eligibility to be dispatched = login-linked ∧ status `active` ∧ `active !== false` ∧ online.
++
++## Admin dashboard (`website/admin.html`, Riders ≈ lines 485-545)
++Reads (Firestore, read-only): `riders` list, `riders/{id}/docs`. **Direct writes today:** `approveRider()` client transaction on `riders` + `config/riderCounter`; `approvalStatus` update for Reject / Block / Set pending (any→any, including BLOCKED→APPROVED with **no** KYC check); `active` toggle; **hard delete** of `riders/{id}` and its `docs` (Auth account untouched); add rider without login (`riders.add`). Add-rider with password already goes through `/api/create-rider`. Also out of scope: `config/riderSystem`, `riderPayments`.
++
++## Findings that shape the work
++1. Legacy "Approve" had **no** evidence check and allowed BLOCKED/REJECTED→APPROVED; the server enforces evidence and awaiting-review state. UI buttons must follow the server rules.
++2. Legacy "Set pending" is a real, used feature but not in the A–F list and has no endpoint ⇒ kept by adding a safe `reopen_review` action (otherwise it would have to stay a direct write that is silently useless on canonical riders).
++3. Hard delete is unsafe: `deliveries.riderUid`, `riderActiveAssignments`, `riderPresence`, `riderPayments.riderId`, denormalised order rider fields and audit logs reference riders, and the Firebase Auth account cannot be removed from this backend (no Admin credentials). ⇒ replaced by **archive** (soft delete) with live-delivery refusal.
++4. Blocking has a gap that already exists in Phase 10/11: the rider delivery actions (`accept/pickup/complete`) do not re-check rider status, so an already-accepted delivery can still be completed by a blocked rider. Not changed here (logistics scope); block reports the live delivery and the limitation is documented.
++5. **`website/functions/api/create-rider.js` in this package is still the OLD version** that creates `APPROVED` riders with no KYC and no `riderCode` (the Phase 11 patch lives in `backend/patches/website/` and was never applied). That is a KYC bypass outside the six operations; changing it alters working behaviour and needs the owner decision R9. **Not changed; flagged in the report.**
++6. Existing reject validation accepts a 3-character reason and the audit event does not carry the reason.
++
++## Decisions
++Reuse the verification endpoint (no duplicate). Add ONE new route `PATCH /api/admin/riders/{riderUid}/status` with `{action}` ∈ block, unblock, activate, deactivate, reopen_review, archive, restore. Unblock restores `active` only when KYC approval is demonstrable (canonical `verification.status` approved|legacy_approved; legacy: `privacyAccepted` ∧ `photo` ∧ `approvedAt` ∧ `docs/nidFront`); otherwise the rider returns to review (pending/rejected) — never straight to active. No Firestore fallback anywhere in the new client code.
+diff --git a/backend/functions/_shared/admin/riders.js b/backend/functions/_shared/admin/riders.js
+new file mode 100644
+index 0000000..4d3480f
+--- /dev/null
++++ b/backend/functions/_shared/admin/riders.js
+@@ -0,0 +1,153 @@
++// Phase 12 — admin Rider state changes (server-authoritative).
++//
++// KYC approve / reject is NOT here: it stays in logistics/service.js `reviewRiderKyc()` behind
++// POST /api/admin/riders/{riderUid}/verification (single source of truth, includes riderCode allocation).
++//
++// Vocabulary (see PHASE12-AUDIT.md):
++//   approvalStatus / canonical `status`  KYC + sanction state (APPROVED/active, PENDING, REJECTED, BLOCKED/suspended)
++//   `active`                             reversible operational pause set by an admin; NEVER grants eligibility
++//   `archived`                           soft delete: record, history and KYC evidence kept, rider ineligible
++// Both schemas are supported: legacy riders (no `status`, approvalStatus/active/isOnline) and canonical riders (`status`).
++// Every action is idempotent: repeating it returns the current state with changed:false and writes nothing.
++import { runTransaction } from "../firestore/transaction.js";
++import { FirestoreRestClient } from "../firestore/client.js";
++import { createAuditEvent } from "../audit.js";
++import { httpError, requireObject, requireString } from "../phase7/validation.js";
++import { legacyRiderMirror, normalizeRider } from "../compat/legacy-schema.js";
++
++export const RIDER_ACTIONS = Object.freeze(["block", "unblock", "activate", "deactivate", "reopen_review", "archive", "restore"]);
++const ADMIN_ROLES = new Set(["admin", "super_admin"]);
++const LIVE_DELIVERY = ["offered", "accepted", "picked_up"];
++const LIVE_LEGACY_ORDER = ["Order Received", "Picked Up", "On the Way", "Dropped Off"];
++const VERIFIED_STATES = ["approved", "legacy_approved"];
++
++function requireAdmin(user) {
++  if (!user || typeof user.uid !== "string" || !user.uid) throw httpError(401, "UNAUTHENTICATED", "Authentication required.");
++  if (!ADMIN_ROLES.has(user.role)) throw httpError(403, "ADMIN_ONLY", "Admin permission is required.");
++}
++const riderId = value => requireString(value, "riderUid", { min: 8, max: 128, pattern: /^[A-Za-z0-9_-]+$/ });
++const isBlockedDoc = doc => (typeof doc.status === "string" ? doc.status === "suspended" || doc.approvalStatus === "BLOCKED" : doc.approvalStatus === "BLOCKED");
++
++/** Legacy orders assigned through the old admin panel have no `deliveries` record, so they are found by orders.riderId. */
++async function liveLegacyOrders(env, riderUid, options) {
++  const client = options.client || new FirestoreRestClient(env, options);
++  const rows = await client.list("orders", { filters: [{ field: "riderId", op: "EQUAL", value: riderUid }] });
++  return rows.filter(o => o.riderId === riderUid && LIVE_LEGACY_ORDER.includes(o.status) && o.riderStage !== "REJECTED").map(o => o.tn || o.id).filter(Boolean).slice(0, 20);
++}
++
++export async function setRiderAdminState(env, user, riderUidInput, body, options = {}) {
++  requireAdmin(user);
++  const riderUid = riderId(riderUidInput);
++  requireObject(body);
++  for (const key of Object.keys(body)) if (key !== "action") throw httpError(400, "FIELD_NOT_ALLOWED", `${key} cannot be supplied.`);
++  const action = requireString(body.action, "action", { max: 32 });
++  if (!RIDER_ACTIONS.includes(action)) throw httpError(400, "INVALID_RIDER_ACTION", `action must be one of: ${RIDER_ACTIONS.join(", ")}.`);
++  // Archive refuses while a legacy order is still assigned to the rider (checked before the transaction; see limitations).
++  const legacyOrders = action === "archive" ? await liveLegacyOrders(env, riderUid, options) : [];
++  const run = options.runTransaction || runTransaction;
++
++  return run(env, async tx => {
++    const path = `riders/${riderUid}`;
++    const rider = await tx.get(path);
++    if (!rider) throw httpError(404, "RIDER_NOT_FOUND", "Rider was not found.");
++    const view = normalizeRider(rider, riderUid);
++    const canonical = view.source === "canonical", hasLogin = view.hasLogin;
++    const archived = rider.archived === true, blocked = isBlockedDoc(rider), paused = rider.active === false;
++    const timestamp = new Date();
++    const source = canonical ? "canonical" : "legacy";
++    const respond = (changed, doc, extra = {}) => ({ ok: true, riderUid, action, changed, status: normalizeRider(doc, riderUid).status, blocked: isBlockedDoc(doc), active: doc.active !== false, archived: doc.archived === true, ...extra });
++    const needLogin = () => { if (!hasLogin) throw httpError(409, "RIDER_NO_LOGIN", "This rider has no app login. Use Deactivate / Activate or Archive."); };
++
++    // ---- reads that every state-reducing action needs (all reads happen before any write)
++    const reduces = ["block", "deactivate", "reopen_review", "archive"].includes(action);
++    const presence = hasLogin && reduces ? await tx.get(`riderPresence/${riderUid}`) : null;
++    let activeDelivery = null;
++    if (hasLogin && (reduces || action === "block")) {
++      const assignment = await tx.get(`riderActiveAssignments/${riderUid}`);
++      if (assignment?.deliveryId) {
++        const delivery = await tx.get(`deliveries/${assignment.deliveryId}`);
++        const expired = delivery?.status === "offered" && !(Date.parse(delivery.assignment?.expiresAt) > timestamp.getTime());
++        if (delivery && LIVE_DELIVERY.includes(delivery.status) && !expired) activeDelivery = { deliveryId: assignment.deliveryId, status: delivery.status };
++      }
++    }
++    const presenceOffline = () => { if (presence) tx.update(`riderPresence/${riderUid}`, { online: false, location: null, locationUpdatedAt: null, updatedAt: timestamp, expiresAt: new Date(timestamp.getTime() + 10 * 60 * 1000) }); };
++    const commit = (patch, extra = {}, meta = {}) => {
++      tx.patch(path, { ...patch, updatedAt: timestamp });
++      createAuditEvent(tx, { actorUid: user.uid, actorRole: user.role, action: `rider.${action}`, targetType: "rider", targetId: riderUid, metadata: { source, hasLogin, ...meta } });
++      return respond(true, { ...rider, ...patch }, extra);
++    };
++
++    switch (action) {
++      case "block": {
++        needLogin();
++        if (archived || blocked) return respond(false, rider);
++        presenceOffline();
++        const patch = { approvalStatus: "BLOCKED", isOnline: false, blockedAt: timestamp, blockedBy: user.uid, blockedFrom: { status: canonical ? rider.status : null, approvalStatus: rider.approvalStatus ?? null } };
++        if (canonical) { patch.status = "suspended"; patch.online = false; }
++        // The rider's live delivery (if any) is reported, never silently cancelled; see report: rider delivery actions do not re-check status.
++        return commit(patch, { activeDelivery }, { activeDeliveryId: activeDelivery?.deliveryId ?? null });
++      }
++      case "unblock": {
++        needLogin();
++        if (archived) throw httpError(409, "RIDER_ARCHIVED", "Restore this rider from the archive first.");
++        if (!blocked) return respond(false, rider);
++        const nid = canonical ? null : await tx.get(`riders/${riderUid}/docs/nidFront`);
++        // Reactivation never bypasses KYC: back to ACTIVE only when approval is demonstrable, otherwise back to review.
++        const verified = canonical ? VERIFIED_STATES.includes(rider.verification?.status)
++          : (rider.privacyAccepted === true && Boolean(rider.photo) && Boolean(rider.approvedAt) && Boolean(nid?.data));
++        const wasRejected = rider.blockedFrom?.status === "rejected" || rider.blockedFrom?.approvalStatus === "REJECTED" || rider.verification?.status === "rejected";
++        const target = verified ? "active" : wasRejected ? "rejected" : (canonical && rider.verification?.status === "submitted" ? "verification_submitted" : "pending_verification");
++        const patch = { approvalStatus: legacyRiderMirror({ status: target, online: false }).approvalStatus, isOnline: false, unblockedAt: timestamp, unblockedBy: user.uid };
++        if (canonical) { patch.status = target; patch.online = false; }
++        return commit(patch, { requiresKycReview: target !== "active" }, { target });
++      }
++      case "deactivate": {
++        if (paused) return respond(false, rider);
++        presenceOffline();
++        const patch = { active: false, deactivatedAt: timestamp, deactivatedBy: user.uid };
++        if (hasLogin) { patch.isOnline = false; if (canonical) patch.online = false; }
++        return commit(patch, { activeDelivery }, { activeDeliveryId: activeDelivery?.deliveryId ?? null });
++      }
++      case "activate": {
++        if (archived) throw httpError(409, "RIDER_ARCHIVED", "Restore this rider from the archive first.");
++        if (!paused) return respond(false, rider);
++        if (hasLogin) {
++          if (blocked) throw httpError(409, "RIDER_BLOCKED", "This rider is blocked. Unblock the rider first.");
++          const approved = canonical ? rider.status === "active" : rider.approvalStatus === "APPROVED";
++          if (!approved) throw httpError(409, "RIDER_NOT_APPROVED", "Activation only re-enables an approved rider. Approve the rider's KYC first.");
++        }
++        return commit({ active: true, reactivatedAt: timestamp, reactivatedBy: user.uid });
++      }
++      case "reopen_review": {
++        needLogin();
++        if (archived) throw httpError(409, "RIDER_ARCHIVED", "Restore this rider from the archive first.");
++        if (blocked) throw httpError(409, "RIDER_BLOCKED", "This rider is blocked. Unblock the rider first.");
++        const pendingNow = canonical ? ["pending_verification", "verification_submitted"].includes(rider.status) : (rider.approvalStatus || "PENDING") === "PENDING";
++        if (pendingNow) return respond(false, rider);
++        const nid = await tx.get(`riders/${riderUid}/docs/nidFront`);
++        presenceOffline();
++        const patch = { approvalStatus: "PENDING", isOnline: false, reviewReopenedAt: timestamp, reviewReopenedBy: user.uid };
++        if (canonical) {
++          // Only mark KYC "submitted" when evidence really exists, so the review endpoint can approve it later; otherwise the rider must resubmit.
++          const evidence = (Array.isArray(rider.verification?.documents) && rider.verification.documents.length > 0) || (Boolean(rider.photo) && Boolean(nid?.data));
++          Object.assign(patch, { status: evidence ? "verification_submitted" : "pending_verification", online: false, "verification.status": evidence ? "submitted" : "not_submitted", "verification.reviewedAt": null, "verification.reviewedBy": null, "verification.rejectionReason": null });
++        }
++        return commit(patch, { activeDelivery }, { activeDeliveryId: activeDelivery?.deliveryId ?? null });
++      }
++      case "archive": {
++        if (archived) return respond(false, rider);
++        if (activeDelivery || legacyOrders.length) throw httpError(409, "RIDER_HAS_ACTIVE_DELIVERY", "This rider still has an active delivery. Reassign or finish it before archiving.");
++        presenceOffline();
++        const patch = { archived: true, archivedAt: timestamp, archivedBy: user.uid, archivedFrom: { status: canonical ? rider.status : null, approvalStatus: rider.approvalStatus ?? null, active: rider.active !== false }, active: false };
++        if (hasLogin) { patch.approvalStatus = "BLOCKED"; patch.isOnline = false; if (canonical) { patch.status = "suspended"; patch.online = false; } }
++        return commit(patch);
++      }
++      case "restore": {
++        if (!archived) return respond(false, rider);
++        // Restoring only brings the record back into the list. The rider stays blocked/inactive until an admin unblocks/activates explicitly.
++        return commit({ archived: false, restoredAt: timestamp, restoredBy: user.uid });
++      }
++      default: throw httpError(400, "INVALID_RIDER_ACTION", "Unsupported action.");
++    }
++  }, options);
++}
+diff --git a/backend/functions/_shared/compat/legacy-schema.js b/backend/functions/_shared/compat/legacy-schema.js
+index e3464d2..67d7848 100644
+--- a/backend/functions/_shared/compat/legacy-schema.js
++++ b/backend/functions/_shared/compat/legacy-schema.js
+@@ -114,7 +114,9 @@ export function normalizeRider(doc, id) {
+     let drift = null;
+     const blockedMirror = doc.approvalStatus === "BLOCKED" || doc.active === false;
+     const rejectedMirror = doc.approvalStatus === "REJECTED";
+-    if (status === "active" && (blockedMirror || rejectedMirror)) { status = blockedMirror ? "suspended" : "rejected"; drift = "legacy_mirror_more_restrictive"; }
++    // An admin's deliberate Deactivate (active:false + deactivatedBy, written by the Phase 12 admin API) is a pause, not drift.
++    const deliberatePause = doc.active === false && typeof doc.deactivatedBy === "string" && doc.approvalStatus !== "BLOCKED" && doc.approvalStatus !== "REJECTED";
++    if (status === "active" && (blockedMirror || rejectedMirror)) { status = blockedMirror ? "suspended" : "rejected"; drift = deliberatePause ? null : "legacy_mirror_more_restrictive"; }
+     else if (doc.approvalStatus && doc.approvalStatus !== legacyRiderMirror({ status, online: false }).approvalStatus) drift = "legacy_mirror_mismatch";
+     const online = status === "active" && doc.online === true;
+     return { riderUid: id, source: "canonical", hasLogin: true, status, online, verificationStatus: doc.verification?.status || "not_submitted", drift, raw: doc };
+diff --git a/backend/functions/_shared/logistics/service.js b/backend/functions/_shared/logistics/service.js
+index 83366ee..ef8eaee 100644
+--- a/backend/functions/_shared/logistics/service.js
++++ b/backend/functions/_shared/logistics/service.js
+@@ -74,6 +74,8 @@ export async function reviewRiderKyc(env, user, riderUid, body, options = {}) {
+   if (!body || !["approve", "reject"].includes(body.decision) || Object.keys(body).some(k => !["decision", "reason"].includes(k))) throw httpError(400, "INVALID_REVIEW", "Review decision must be approve or reject.");
+   const reason = body.reason == null ? null : requireString(body.reason, "reason", { min: 3, max: 240 });
+   if (body.decision === "reject" && !reason) throw httpError(400, "REJECTION_REASON_REQUIRED", "A reason is required when rejecting KYC.");
++  // Phase 12: "meaningful" = at least 5 characters including at least 3 letters/digits (any script), so "...", "abc" or "!!!!!" are refused.
++  if (body.decision === "reject" && (reason.length < 5 || (reason.match(/[\p{L}\p{N}]/gu) || []).length < 3)) throw httpError(400, "REJECTION_REASON_REQUIRED", "Give a specific rejection reason (at least 5 characters).");
+   return run(env, options, async tx => {
+     const path = `riders/${riderUid}`; const rider = await tx.get(path);
+     if (!rider) throw httpError(404, "RIDER_NOT_FOUND", "Rider profile was not found.");
+@@ -102,7 +104,7 @@ export async function reviewRiderKyc(env, user, riderUid, body, options = {}) {
+       if (!rider.riderCode) { const next = counter?.next || 10001; patch.riderCode = String(next); tx.set("config/riderCounter", { next: next + 1 }); }
+     }
+     tx.update(path, patch);
+-    createAuditEvent(tx, { actorUid: uid, actorRole: user.role, action: `rider.kyc.${body.decision}`, targetType: "rider", targetId: riderUid, metadata: { source: view.source } });
++    createAuditEvent(tx, { actorUid: uid, actorRole: user.role, action: `rider.kyc.${body.decision}`, targetType: "rider", targetId: riderUid, metadata: { source: view.source, reason: approve ? null : reason, riderCode: approve ? patch.riderCode ?? rider.riderCode ?? null : null } });
+     return { riderUid, status, verificationStatus: approve ? "approved" : "rejected" };
+   });
+ }
+diff --git a/backend/functions/api/admin/riders/[riderUid]/status.js b/backend/functions/api/admin/riders/[riderUid]/status.js
+new file mode 100644
+index 0000000..ef986b6
+--- /dev/null
++++ b/backend/functions/api/admin/riders/[riderUid]/status.js
+@@ -0,0 +1,5 @@
++import { setRiderAdminState } from "../../../../_shared/admin/riders.js";
++import { readJson, withUser } from "../../../../_shared/phase7/handler.js";
++export async function onRequestOptions(context) { return withUser(context, async () => ({ status: 204, body: null })); }
++// Body: { action: "block" | "unblock" | "activate" | "deactivate" | "reopen_review" | "archive" | "restore" }. Admin only.
++export async function onRequestPatch(context) { return withUser(context, user => readJson(context.request).then(body => setRiderAdminState(context.env, user, context.params.riderUid, body))); }
+diff --git a/backend/tests/phase11-routes.test.js b/backend/tests/phase11-routes.test.js
+index 128043c..7da143b 100644
+--- a/backend/tests/phase11-routes.test.js
++++ b/backend/tests/phase11-routes.test.js
+@@ -21,7 +21,7 @@ const { idempotencyFrom } = cannotLoadRoutes ? {} : await import("../functions/_
+ const env = { FIREBASE_PROJECT_ID: "cholvo-test", ALLOWED_ORIGINS: "https://app.example.test" };
+ const ROOT = new URL("../functions/api/", import.meta.url).pathname;
+ const walk = d => readdirSync(d).flatMap(n => statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]);
+-const NEW_ROUTES = ["legacy/parcels.js", "legacy/food-orders.js", "legacy/food-orders/[foodOrderId]/cancel.js", "legacy/food-orders/[foodOrderId]/decision.js", "deliveries/[deliveryId]/stage.js", "riders/me/index.js", "deliveries/dispatch.js", "admin/legacy-orders/[trackingNumber]/status.js", "admin/merchants/[merchantId]/status.js", "admin/merchants/[merchantId]/verification.js", "admin/merchant-requests/[requestId]/decision.js"];
++const NEW_ROUTES = ["legacy/parcels.js", "legacy/food-orders.js", "legacy/food-orders/[foodOrderId]/cancel.js", "legacy/food-orders/[foodOrderId]/decision.js", "deliveries/[deliveryId]/stage.js", "riders/me/index.js", "deliveries/dispatch.js", "admin/legacy-orders/[trackingNumber]/status.js", "admin/merchants/[merchantId]/status.js", "admin/merchants/[merchantId]/verification.js", "admin/merchant-requests/[requestId]/decision.js", "admin/riders/[riderUid]/verification.js", "admin/riders/[riderUid]/status.js"];
+ 
+ for (const rel of NEW_ROUTES) {
+   test(`route ${rel}: every method without a Bearer token is 401 (jose stubbed: ${joseStubbed})`, { skip: cannotLoadRoutes || false }, async () => {
+diff --git a/backend/tests/phase12-admin-api-adapter.test.js b/backend/tests/phase12-admin-api-adapter.test.js
+new file mode 100644
+index 0000000..995a208
+--- /dev/null
++++ b/backend/tests/phase12-admin-api-adapter.test.js
+@@ -0,0 +1,134 @@
++// Tests for website/admin-api.js. The REAL script is executed in a vm sandbox with a fake fetch and a fake firebase.
++// Firestore access is wired to throw, so any Firestore fallback after an API failure would fail these tests.
++import test from "node:test";
++import assert from "node:assert/strict";
++import vm from "node:vm";
++import crypto from "node:crypto";
++import { existsSync, readFileSync } from "node:fs";
++
++const API_PATH = new URL("../../website/admin-api.js", import.meta.url);
++const HTML_PATH = new URL("../../website/admin.html", import.meta.url);
++const present = existsSync(API_PATH) && existsSync(HTML_PATH);
++const skip = !present && "website/ directory not found next to backend/ (run from the full source tree)";
++const source = present ? readFileSync(API_PATH, "utf8") : "";
++
++// SHA-256 of the Merchant/Order method source text in the baseline (uploaded) admin-api.js. They must stay byte-identical.
++const BASELINE_METHOD_HASHES = {
++  "updateLegacyOrderStatus": "80767353c0e4d10ba11b339ef9443d25e037b333cc66bfcf645d767bd0ccaaab",
++  "setMerchantBlocked": "c9b971ae6eb4d97d073608206eafa4bdf3164d964b891a7ee8b2cbd587829cc9",
++  "decideMerchantRequest": "02d8884590f0b7d21b9dc172b0d4e54d1212c3c5150241fda6bb341c93ad4c66",
++  "reviewMerchantVerification": "0c0ea72180b646f04e62e4b08c97509c89f453faab443d16da773202f3a5716e",
++  "dispatchLegacyOrder": "6aa19b6bcffcdf01fff1b6650eb7829d57f46fdfb7d78d68bb73a4a12abf4913"
++};
++// SHA-256 of every line of the baseline admin.html that calls CholvoAdminApi (Merchant + order flows). All must still be present.
++const BASELINE_CALL_LINE_HASHES = [
++  "18ccddaec8a7e3f75cf3d1567f6bf863167ce794c67f88361f69cc34ea81afe7",
++  "d546ca7367e46df58ac35e91be2ddfebc1fde346805f5a1eff8940d6165e4c09",
++  "d997c540aec32c9bcb21541224b1091135e37f4e26e3e9b11aa12b3bb8538139",
++  "92350aaee7586ea8a439bc78dbd4a3f8ad09f16f48409a2a599c754fff3f1002",
++  "6fb9eb49a2890b573b908ba9505c3ba79669b93e33d87f2724d20f0943c7b925"
++];
++
++function load({ base = "https://api.example.test///", signedIn = true, response, fetchError } = {}) {
++  const calls = []; let firestoreTouched = 0;
++  const sandbox = {
++    Headers, URL, JSON, String, Error, Promise, encodeURIComponent, RegExp,
++    firebase: { auth: () => ({ currentUser: signedIn ? { getIdToken: async () => "TOKEN-XYZ" } : null }) },
++    fetch: async (url, init) => { calls.push({ url, init, headers: Object.fromEntries(init.headers.entries()) }); if (fetchError) throw fetchError; const r = typeof response === "function" ? response(url, init) : (response || { status: 200, body: { ok: true } }); return { ok: r.status >= 200 && r.status < 300, status: r.status, json: async () => { if (r.body === undefined) throw new Error("no json"); return r.body; } }; }
++  };
++  Object.defineProperty(sandbox.firebase, "firestore", { get() { firestoreTouched++; throw new Error("FIRESTORE MUST NOT BE USED"); } });
++  sandbox.window = sandbox; if (base !== null) sandbox.CHOLVO_API_BASE = base;
++  vm.runInNewContext(source, sandbox, { filename: "admin-api.js" });
++  return { api: sandbox.CholvoAdminApi, calls, firestoreTouched: () => firestoreTouched };
++}
++const ID = "legacy-pending-0001";
++
++test("adapter: approve -> POST /verification with Bearer token, JSON body, trimmed base URL", { skip }, async () => {
++  const { api, calls } = load(); await api.reviewRiderKyc(ID, "approve");
++  assert.equal(calls.length, 1); assert.equal(calls[0].url, `https://api.example.test/api/admin/riders/${ID}/verification`); assert.equal(calls[0].init.method, "POST");
++  assert.equal(calls[0].headers.authorization, "Bearer TOKEN-XYZ"); assert.equal(calls[0].headers["content-type"], "application/json");
++  assert.deepEqual(JSON.parse(calls[0].init.body), { decision: "approve" });
++});
++
++test("adapter: reject sends the trimmed reason; missing or meaningless reasons never reach the network", { skip }, async () => {
++  const { api, calls } = load(); await api.reviewRiderKyc(ID, "reject", "  NID photo is blurry  ");
++  assert.deepEqual(JSON.parse(calls[0].init.body), { decision: "reject", reason: "NID photo is blurry" });
++  await api.reviewRiderKyc(ID, "reject", "\u099b\u09ac\u09bf \u0985\u09b8\u09cd\u09aa\u09b7\u09cd\u099f");
++  for (const bad of [undefined, null, "", "   ", "abc", "....", "!!!!!", "x".repeat(241)]) assert.throws(() => api.reviewRiderKyc(ID, "reject", bad), /specific rejection reason/, JSON.stringify(bad));
++  assert.equal(calls.length, 2, "no request for invalid reasons");
++  const a = load(); await a.api.reviewRiderKyc(ID, "approve", "ignored reason text"); assert.deepEqual(JSON.parse(a.calls[0].init.body), { decision: "approve" }, "approve never carries a reason");
++  assert.throws(() => load().api.reviewRiderKyc(ID, "maybe"), /approve or reject/);
++});
++
++test("adapter: every state action -> PATCH /status {action}; convenience methods map to the right action", { skip }, async () => {
++  const { api, calls } = load();
++  const map = { blockRider: "block", unblockRider: "unblock", activateRider: "activate", deactivateRider: "deactivate", reopenRiderReview: "reopen_review", archiveRider: "archive", restoreRider: "restore" };
++  for (const [method, action] of Object.entries(map)) await api[method](ID);
++  assert.equal(calls.length, 7);
++  Object.values(map).forEach((action, i) => { assert.equal(calls[i].url, `https://api.example.test/api/admin/riders/${ID}/status`); assert.equal(calls[i].init.method, "PATCH"); assert.deepEqual(JSON.parse(calls[i].init.body), { action }); assert.equal(calls[i].headers.authorization, "Bearer TOKEN-XYZ"); });
++  assert.throws(() => api.setRiderState(ID, "delete"), /Unsupported rider action/); assert.throws(() => api.setRiderState(ID, undefined), /Unsupported/); assert.equal(calls.length, 7);
++  assert.equal(typeof api.deleteRider, "undefined", "there is no hard-delete method");
++});
++
++test("adapter: invalid rider ids are rejected before any request", { skip }, () => {
++  const { api, calls } = load();
++  for (const bad of ["", null, undefined, "short", "has space 123", "a/b/c/d/e/f/g/h", "../../../x", "x".repeat(129), "id;drop table"]) {
++    assert.throws(() => api.reviewRiderKyc(bad, "approve"), /Invalid rider ID/, JSON.stringify(bad)); assert.throws(() => api.setRiderState(bad, "block"), /Invalid rider ID/); assert.throws(() => api.blockRider(bad), /Invalid rider ID/);
++  }
++  assert.equal(calls.length, 0);
++});
++
++test("adapter: API failures surface the server's message and NEVER fall back to Firestore (no retry either)", { skip }, async () => {
++  const cases = [
++    [{ status: 409, body: { ok: false, error: { code: "KYC_NOT_SUBMITTED", message: "server text" } } }, /required KYC documents are missing/],
++    [{ status: 409, body: { ok: false, error: { code: "RIDER_BLOCKED", message: "x" } } }, /Unblock the rider first/],
++    [{ status: 409, body: { ok: false, error: { code: "RIDER_HAS_ACTIVE_DELIVERY", message: "x" } } }, /active delivery/],
++    [{ status: 403, body: { ok: false, error: { code: "ADMIN_ONLY", message: "x" } } }, /Admin permission is required/],
++    [{ status: 404, body: { ok: false, error: { code: "RIDER_NOT_FOUND", message: "x" } } }, /Rider was not found/],
++    [{ status: 400, body: { ok: false, error: { code: "SOMETHING_NEW", message: "Server says this exact thing." } } }, /Server says this exact thing\./],
++    [{ status: 409, body: { ok: false, code: "RIDER_BLOCKED" } }, /Unblock the rider first/],
++    [{ status: 500, body: { ok: false } }, /Admin API request failed \(500\)/],
++    [{ status: 502, body: undefined }, /Admin API request failed \(502\)/],
++    [{ status: 200, body: { ok: false, error: { code: "RIDER_NOT_APPROVED", message: "x" } } }, /Only an approved rider can be activated/]
++  ];
++  for (const [response, re] of cases) {
++    const t = load({ response }); await assert.rejects(t.api.setRiderState(ID, "activate"), re, JSON.stringify(response)); assert.equal(t.calls.length, 1, "exactly one request, no retry"); assert.equal(t.firestoreTouched(), 0, "no Firestore fallback");
++    const u = load({ response }); await assert.rejects(u.api.reviewRiderKyc(ID, "approve"), re); assert.equal(u.firestoreTouched(), 0);
++  }
++  const net = load({ fetchError: new TypeError("Failed to fetch") });
++  await assert.rejects(net.api.blockRider(ID), /Failed to fetch/); assert.equal(net.calls.length, 1); assert.equal(net.firestoreTouched(), 0);
++});
++
++test("adapter: fails closed without sign-in or without CHOLVO_API_BASE; sends nothing", { skip }, async () => {
++  const a = load({ signedIn: false }); await assert.rejects(a.api.blockRider(ID), /sign in again/i); assert.equal(a.calls.length, 0);
++  const b = load({ base: null }); await assert.rejects(b.api.blockRider(ID), /Admin API is not configured/); assert.equal(b.calls.length, 0);
++  const c = load({ base: "   " }); await assert.rejects(c.api.reviewRiderKyc(ID, "approve"), /not configured/); assert.equal(c.calls.length, 0);
++});
++
++test("adapter: the file contains no Firestore code at all (no fallback path can exist)", { skip }, () => {
++  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, ""); // comments may (and do) say "no Firestore fallback"
++  assert.equal(/firestore|\.collection\(|\.doc\(|runTransaction|writeBatch/i.test(code), false);
++  assert.ok(/no Firestore fallback/i.test(source), "the intent is documented in a comment");
++});
++
++test("Merchant and order methods are BYTE-IDENTICAL to the uploaded baseline", { skip }, () => {
++  for (const [name, hash] of Object.entries(BASELINE_METHOD_HASHES)) {
++    const m = new RegExp(`^    ${name}: function[\\s\\S]*?\\n    \\}`, "m").exec(source); assert.ok(m, `${name} still present`);
++    assert.equal(crypto.createHash("sha256").update(m[0]).digest("hex"), hash, `${name} changed`);
++  }
++});
++
++test("Merchant methods still behave as before (request shape)", { skip }, async () => {
++  const { api, calls } = load();
++  await api.setMerchantBlocked("merchant-id-0001", true); assert.equal(calls[0].url, "https://api.example.test/api/admin/merchants/merchant-id-0001/status"); assert.equal(calls[0].init.method, "PATCH"); assert.deepEqual(JSON.parse(calls[0].init.body), { blocked: true });
++  await api.decideMerchantRequest("request-id-0001", "approve", "uid-1"); assert.deepEqual(JSON.parse(calls[1].init.body), { decision: "approve", merchantUid: "uid-1" });
++  await api.reviewMerchantVerification("merchant-id-0001", "approve"); assert.equal(calls[2].url, "https://api.example.test/api/admin/merchants/merchant-id-0001/verification");
++  await api.updateLegacyOrderStatus("CHV-ABC234", "Picked Up"); assert.equal(calls[3].init.method, "PATCH");
++  await api.dispatchLegacyOrder("CHV-ABC234", "rider-id-00001", "key-0001"); assert.equal(calls[4].headers["idempotency-key"], "key-0001");
++  assert.throws(() => api.setMerchantBlocked("x", true), /Invalid merchant ID/);
++});
++
++test("admin.html still contains every Merchant/order CholvoAdminApi call line from the baseline, unchanged", { skip }, () => {
++  const lines = readFileSync(HTML_PATH, "utf8").split("\n").map(l => crypto.createHash("sha256").update(l).digest("hex"));
++  for (const h of BASELINE_CALL_LINE_HASHES) assert.ok(lines.includes(h), `baseline call line ${h.slice(0, 12)} is missing or changed`);
++});
+diff --git a/backend/tests/phase12-admin-ui.test.js b/backend/tests/phase12-admin-ui.test.js
+new file mode 100644
+index 0000000..96c3421
+--- /dev/null
++++ b/backend/tests/phase12-admin-ui.test.js
+@@ -0,0 +1,234 @@
++// The REAL Rider code is cut out of website/admin.html and executed in a vm sandbox with a stub DOM.
++// `db` (Firestore) is a Proxy that throws on ANY access during rider actions, so a Firestore write or fallback fails the test.
++// This is NOT a browser test: layout, CSS and real clicks are not exercised (reported as NOT RUN in the Phase 12 report).
++import test from "node:test";
++import assert from "node:assert/strict";
++import vm from "node:vm";
++import { existsSync, readFileSync } from "node:fs";
++
++const HTML_PATH = new URL("../../website/admin.html", import.meta.url);
++const present = existsSync(HTML_PATH);
++const skip = !present && "website/admin.html not found next to backend/";
++const html = present ? readFileSync(HTML_PATH, "utf8") : "";
++const inline = present ? [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n") : "";
++
++function cut(startMarker, endMarker) {
++  const a = inline.indexOf(startMarker), b = inline.indexOf(endMarker, a + 1);
++  assert.ok(a >= 0 && b > a, `markers not found: ${startMarker} .. ${endMarker}`);
++  return inline.slice(a, b);
++}
++const ESC = /^const esc=.*$/m.exec(inline)?.[0] ?? "";
++const RLAB = /^const RLAB=.*$/m.exec(inline)?.[0] ?? "";
++const RDOC = /^const RDOC=.*$/m.exec(inline)?.[0] ?? "";
++const BLOCK_RENDER = present ? cut("// ---- Phase 12: every Rider state change", "async function reviewRider(id,box){") : "";
++const BLOCK_REVIEW = present ? cut("async function reviewRider(id,box){", "$('#rf').onsubmit=async e=>{") : "";
++const BLOCK_CLICK = present ? cut("$('#rshowArch').onchange=drawRiders;", "// ===== Rider cash (admin) =====") : "";
++
++function el() { return { innerHTML: "", textContent: "", hidden: false, checked: false, value: "", style: {}, dataset: {}, onclick: null, onchange: null, focused: false, focus() { this.focused = true; }, querySelector() { return (this._ta ||= el()); }, querySelectorAll() { return []; } }; }
++const forbidFirestore = () => new Proxy({}, { get(_, prop) { throw new Error(`Firestore must not be used (accessed .${String(prop)})`); } });
++
++function page({ riders = [], api = {}, db = forbidFirestore(), confirmAnswer = true } = {}) {
++  const els = new Map(); const toasts = []; const state = { loads: 0, confirms: [] };
++  const $ = sel => { if (!els.has(sel)) els.set(sel, el()); return els.get(sel); };
++  const calls = [];
++  const CholvoAdminApi = {
++    reviewRiderKyc: (...a) => { calls.push(["reviewRiderKyc", ...a]); return (api.reviewRiderKyc || (async () => ({ ok: true })))(...a); },
++    setRiderState: (...a) => { calls.push(["setRiderState", ...a]); return (api.setRiderState || (async () => ({ ok: true, changed: true })))(...a); }
++  };
++  const sandbox = { $, toast: t => toasts.push(t), CholvoAdminApi, riders, db, loadRiders: async () => { state.loads++; }, confirm: m => { state.confirms.push(m); return confirmAnswer; }, Set, String, Promise, Array, Object, RegExp };
++  sandbox.window = sandbox; vm.createContext(sandbox);
++  vm.runInContext(`${ESC}\n${RLAB}\n${RDOC}\n${BLOCK_RENDER}\n${BLOCK_REVIEW}\n${BLOCK_CLICK}\nglobalThis.__rider={riderState,riderButtons,drawRiders,riderMsg,riderCall,riderBusy,approveRider,reviewRider,riderReasonOk};`, sandbox, { filename: "admin.html(rider section)" });
++  return { ...sandbox.__rider, els, $, toasts, calls, state, sandbox, setRiders: list => { sandbox.riders = list; } };
++}
++const flush = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
++const gate = () => { let release; const p = new Promise(r => { release = r; }); return { p, release }; };
++const btnFor = (label, card) => { const b = { disabled: false, textContent: label, closest: sel => (sel === ".card" ? card : null) }; card.buttons.push(b); return b; };
++const makeCard = () => ({ buttons: [], querySelectorAll() { return this.buttons; } });
++const labels = h => [...h.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(m => m[1]);
++
++const LEG = (o = {}) => ({ id: "legacy-rider-0001", name: "Rafi", phone: "01700000001", approvalStatus: "APPROVED", active: true, isOnline: false, authUid: "legacy-rider-0001", privacyAccepted: true, riderCode: "10001", ...o });
++const CAN = (o = {}) => ({ id: "canon-rider-0001", name: "Canon", phone: "+8801700000002", schemaVersion: 1, status: "active", approvalStatus: "APPROVED", active: true, verification: { status: "approved", documents: [{ type: "national_id" }] }, ...o });
++const NOLOGIN = (o = {}) => ({ id: "NoLoginRiderDocId0001", name: "Phone Rider", phone: "01700000009", active: true, ...o });
++
++test("extraction: the rider section really is in the inline script and parses", { skip }, () => {
++  assert.ok(BLOCK_RENDER.length > 500 && BLOCK_REVIEW.length > 300 && BLOCK_CLICK.length > 300);
++  new vm.Script(inline, { filename: "admin.html inline" }); // syntax of the whole inline script
++});
++
++test("riderState: legacy and canonical riders map to the same labels, failing closed like the server", { skip }, () => {
++  const { riderState: s } = page();
++  assert.deepEqual(JSON.parse(JSON.stringify(s(LEG()))), { login: true, st: "APPROVED", blocked: false, paused: false, archived: false });
++  assert.equal(s(LEG({ approvalStatus: undefined })).st, "PENDING"); assert.equal(s(LEG({ approvalStatus: "BLOCKED" })).blocked, true); assert.equal(s(LEG({ approvalStatus: "REJECTED" })).st, "REJECTED");
++  assert.equal(s(LEG({ active: false })).paused, true); assert.equal(s(LEG({ archived: true })).archived, true);
++  assert.equal(s(NOLOGIN()).login, false); assert.equal(s(LEG({ authUid: "someone-else-id" })).login, false, "authUid must equal the document id");
++  for (const [status, st] of [["active", "APPROVED"], ["pending_verification", "PENDING"], ["verification_submitted", "PENDING"], ["rejected", "REJECTED"], ["suspended", "BLOCKED"], ["weird", "BLOCKED"]]) assert.equal(s(CAN({ status })).st, st, status);
++  assert.equal(s(CAN({ approvalStatus: "BLOCKED" })).st, "BLOCKED", "a BLOCKED legacy mirror on an active canonical rider is treated as blocked");
++  assert.equal(s(CAN({ approvalStatus: "REJECTED" })).st, "REJECTED"); assert.equal(s(CAN()).login, true);
++});
++
++test("buttons: each state offers exactly the actions the server allows; Approve is never offered for approved/blocked/rejected riders; there is no Delete", { skip }, () => {
++  const p = page(); const L = r => labels(p.riderButtons(r, p.riderState(r)));
++  assert.deepEqual(L(LEG({ approvalStatus: "PENDING" })), ["Review details", "Approve", "Reject", "Block", "Deactivate", "Archive"]);
++  assert.deepEqual(L(LEG()), ["Review details", "Set pending", "Block", "Deactivate", "Archive"]);
++  assert.deepEqual(L(LEG({ approvalStatus: "REJECTED" })), ["Review details", "Set pending", "Block", "Deactivate", "Archive"]);
++  assert.deepEqual(L(LEG({ approvalStatus: "BLOCKED" })), ["Review details", "Unblock", "Deactivate", "Archive"]);
++  assert.deepEqual(L(LEG({ active: false })), ["Review details", "Set pending", "Block", "Activate", "Archive"]);
++  assert.deepEqual(L(LEG({ archived: true })), ["Restore"]);
++  assert.deepEqual(L(NOLOGIN()), ["Deactivate", "Archive"]); assert.deepEqual(L(NOLOGIN({ active: false })), ["Activate", "Archive"]); assert.deepEqual(L(NOLOGIN({ archived: true })), ["Restore"]);
++  assert.deepEqual(L(CAN()), ["Review details", "Set pending", "Block", "Deactivate", "Archive"]);
++  assert.deepEqual(L(CAN({ status: "verification_submitted", approvalStatus: "PENDING" })), ["Review details", "Approve", "Reject", "Block", "Deactivate", "Archive"]);
++  for (const r of [LEG(), LEG({ approvalStatus: "BLOCKED" }), CAN(), NOLOGIN()]) assert.ok(!L(r).some(x => /delete/i.test(x)));
++  assert.ok(!L(LEG({ privacyAccepted: false, approvalStatus: "PENDING" })).includes("Review details"), "no details button without KYC data");
++});
++
++test("drawRiders: archived riders hidden by default, counted in the toggle label, shown on request; names are HTML-escaped; code and badges shown", { skip }, () => {
++  const p = page(); const list = [LEG({ name: "<img src=x onerror=alert(1)>" }), LEG({ id: "arch-rider-00001", name: "Gone", archived: true, approvalStatus: "BLOCKED", active: false, riderCode: "10002" }), LEG({ id: "pause-rider-0001", name: "Paused", active: false })];
++  p.setRiders(list); p.drawRiders();
++  const out = p.$("#rdlist").innerHTML;
++  assert.ok(!out.includes("<img"), "XSS: raw markup must not reach the page"); assert.ok(out.includes("&lt;img src=x onerror=alert(1)&gt;"));
++  assert.ok(!out.includes("Gone")); assert.equal(p.$("#rshowArchL").textContent, "Show archived riders (1)");
++  assert.ok(out.includes("#10001 · ")); assert.ok(out.includes("Inactive"));
++  p.$("#rshowArch").checked = true; p.drawRiders(); const all = p.$("#rdlist").innerHTML;
++  assert.ok(all.includes("Gone") && all.includes("Archived") && all.includes("ARCHIVED"));
++  p.setRiders([LEG({ archived: true })]); p.$("#rshowArch").checked = false; p.drawRiders(); assert.match(p.$("#rdlist").innerHTML, /No active riders/);
++  p.setRiders([]); p.drawRiders(); assert.match(p.$("#rdlist").innerHTML, /No riders yet/);
++  p.setRiders([NOLOGIN()]); p.drawRiders(); assert.match(p.$("#rdlist").innerHTML, /no app login/);
++});
++
++test("drawRiders: the reject panel (reason box) exists for every rider card but is hidden until Reject is pressed", { skip }, () => {
++  const p = page({ riders: [LEG({ approvalStatus: "PENDING" })] }); p.drawRiders(); const out = p.$("#rdlist").innerHTML;
++  assert.match(out, /<div id="rrj-legacy-rider-0001" hidden/); assert.match(out, /<textarea id="rrjt-legacy-rider-0001"[^>]*maxlength="240"/); assert.match(out, /data-rrjok="legacy-rider-0001"/); assert.match(out, /required, at least 5 characters/);
++});
++
++test("riderCall: success shows the message, refreshes the list once and releases the lock", { skip }, async () => {
++  const p = page(); const card = makeCard(); const a = btnFor("Block", card), b = btnFor("Archive", card);
++  await p.riderCall("r1", a, async () => ({ changed: true }), () => "Done!");
++  assert.deepEqual(p.toasts, ["Done!"]); assert.equal(p.state.loads, 1); assert.equal(p.riderBusy.size, 0);
++});
++
++test("riderCall: while a request runs ALL buttons of that card are disabled, the clicked one says Working…, and a second click is refused (one request only)", { skip }, async () => {
++  const p = page(); const card = makeCard(); const a = btnFor("Block", card), b = btnFor("Archive", card); const g = gate(); let started = 0;
++  const first = p.riderCall("r1", a, async () => { started++; await g.p; return {}; }, () => "ok");
++  await flush(); assert.equal(a.disabled, true); assert.equal(b.disabled, true); assert.equal(a.textContent, "Working…");
++  await p.riderCall("r1", b, async () => { started++; return {}; }, () => "second");
++  assert.equal(started, 1, "the duplicate click must not start a second request"); assert.match(p.toasts.at(-1), /Please wait/);
++  g.release(); await first; assert.equal(p.state.loads, 1); assert.equal(p.riderBusy.size, 0);
++});
++
++test("riderCall: a failure shows the error, restores the buttons and label, does NOT refresh as if it worked, and never touches Firestore", { skip }, async () => {
++  const p = page(); const card = makeCard(); const a = btnFor("Block", card), b = btnFor("Archive", card);
++  await p.riderCall("r1", a, async () => { throw new Error("This rider is blocked. Unblock the rider first."); }, () => "never");
++  assert.deepEqual(p.toasts, ["This rider is blocked. Unblock the rider first."]); assert.equal(a.disabled, false); assert.equal(b.disabled, false); assert.equal(a.textContent, "Block");
++  assert.equal(p.state.loads, 0); assert.equal(p.riderBusy.size, 0);
++  await p.riderCall("r1", a, async () => { throw {}; }, () => "never"); assert.equal(p.toasts.at(-1), "Could not update rider.");
++  await p.riderCall("r1", a, () => { throw new Error("sync failure from validation"); }, () => "never"); assert.equal(p.toasts.at(-1), "sync failure from validation");
++});
++
++test("riderCall: different riders can run at the same time; the lock is per rider", { skip }, async () => {
++  const p = page(); const g = gate(); const c1 = makeCard(), c2 = makeCard(); let n = 0;
++  const first = p.riderCall("r1", btnFor("Block", c1), async () => { n++; await g.p; return {}; }, () => "1");
++  await flush(); await p.riderCall("r2", btnFor("Block", c2), async () => { n++; return {}; }, () => "2"); assert.equal(n, 2); g.release(); await first;
++});
++
++test("riderMsg: warns about a live delivery, explains KYC-review outcomes and no-ops", { skip }, () => {
++  const { riderMsg: m } = page();
++  assert.match(m("block", { changed: true, activeDelivery: { deliveryId: "d1", status: "picked_up" } }), /WARNING.*picked up.*NOT cancelled/);
++  assert.match(m("block", { changed: true }), /blocked and forced offline/); assert.doesNotMatch(m("block", { changed: true }), /WARNING/);
++  assert.match(m("unblock", { changed: true, requiresKycReview: true, status: "pending_verification" }), /NOT active.*pending verification/);
++  assert.match(m("unblock", { changed: true, requiresKycReview: false, active: false }), /Still inactive: press Activate/);
++  assert.match(m("block", { changed: false }), /already in that state/); assert.match(m("archive", { changed: true }), /nothing|kept/i); assert.match(m("archive", { changed: true }), /Firebase Authentication/);
++  assert.match(m("restore", { changed: true }), /still blocked/i); assert.match(m("reopen_review", { changed: true }), /KYC must be approved again/); assert.match(m("activate", { changed: true }), /activated/);
++});
++
++// -------------------------------------------------------- the real click handler
++function click(p, matches) { const target = { closest: sel => matches[sel] ?? null }; return p.$("#rdlist").onclick({ target }); }
++const bt = (ds, text = "x") => ({ dataset: ds, textContent: text, disabled: false, closest: () => null });
++
++test("click: Approve calls ONLY the KYC API (id, 'approve'); the old client transaction is gone; Firestore untouched", { skip }, async () => {
++  const p = page({ riders: [LEG({ approvalStatus: "PENDING" })] });
++  await click(p, { "button[data-rap]": bt({ rap: "legacy-rider-0001" }, "Approve") }); await flush();
++  assert.deepEqual(p.calls, [["reviewRiderKyc", "legacy-rider-0001", "approve"]]); assert.match(p.toasts[0], /Rider approved/); assert.equal(p.state.loads, 1);
++  const noComments = (BLOCK_RENDER + BLOCK_CLICK + BLOCK_REVIEW).replace(/^\s*\/\/.*$/gm, "");
++  assert.equal(/runTransaction|riderCounter|tx\.set/.test(noComments), false, "no client-side riderCode allocation remains");
++  await p.approveRider("rid-0000000001"); assert.deepEqual(p.calls.at(-1), ["reviewRiderKyc", "rid-0000000001", "approve"]);
++});
++
++test("click: Reject opens the reason panel; too-short reasons are refused locally; a good reason is sent trimmed; Cancel closes the panel", { skip }, async () => {
++  const p = page({ riders: [LEG({ approvalStatus: "PENDING" })] }); const id = "legacy-rider-0001";
++  const panel = p.$(`#rrj-${id}`); panel.hidden = true;
++  await click(p, { "button[data-rrj]": bt({ rrj: id }, "Reject") }); assert.equal(panel.hidden, false); assert.equal(panel.querySelector("textarea").focused, true); assert.equal(p.calls.length, 0, "opening the panel sends nothing");
++  const ta = p.$(`#rrjt-${id}`);
++  for (const bad of ["", "   ", "abc", "....", "!!!!!"]) { ta.value = bad; await click(p, { "button[data-rrjok]": bt({ rrjok: id }, "Confirm reject") }); }
++  assert.equal(p.calls.length, 0, "meaningless reasons never reach the API"); assert.ok(p.toasts.every(t => /specific reason/.test(t))); assert.equal(ta.focused, true);
++  ta.value = "   NID photo is blurry  "; await click(p, { "button[data-rrjok]": bt({ rrjok: id }, "Confirm reject") }); await flush();
++  assert.deepEqual(p.calls, [["reviewRiderKyc", id, "reject", "NID photo is blurry"]]); assert.match(p.toasts.at(-1), /Rider rejected/);
++  await click(p, { "button[data-rrjcancel]": bt({ rrjcancel: id }) }); assert.equal(panel.hidden, true);
++});
++
++test("click: state buttons call setRiderState with the right action; Block/Set pending/Archive ask for confirmation, declining sends nothing", { skip }, async () => {
++  const id = "legacy-rider-0001";
++  for (const action of ["block", "unblock", "activate", "deactivate", "reopen_review", "archive", "restore"]) {
++    const p = page({ riders: [LEG()], api: { setRiderState: async () => ({ ok: true, changed: true }) } });
++    await click(p, { "button[data-rst]": bt({ rst: `${id}|${action}` }) }); await flush();
++    assert.deepEqual(p.calls, [["setRiderState", id, action]], action);
++    assert.equal(p.state.confirms.length, ["block", "reopen_review", "archive"].includes(action) ? 1 : 0, `confirm for ${action}`);
++    assert.equal(p.state.loads, 1);
++  }
++  for (const action of ["block", "reopen_review", "archive"]) { const p = page({ confirmAnswer: false }); await click(p, { "button[data-rst]": bt({ rst: `${id}|${action}` }) }); await flush(); assert.equal(p.calls.length, 0, `declined ${action}`); assert.equal(p.state.loads, 0); }
++  const p = page(); await click(p, { "button[data-rst]": bt({ rst: `${id}|archive` }) }); assert.match(p.state.confirms[0], /nothing is deleted/); assert.match(p.state.confirms[0], /Firebase Authentication/);
++});
++
++test("click: when the API fails the admin sees the server message, nothing is written anywhere, the list is not refreshed as success", { skip }, async () => {
++  const p = page({ riders: [LEG()], api: { setRiderState: async () => { throw new Error("This rider still has an active delivery. Reassign or finish it first."); } } });
++  const card = makeCard(); const b = btnFor("Archive", card); b.dataset = { rst: "legacy-rider-0001|archive" };
++  await click(p, { "button[data-rst]": b }); await flush();
++  assert.deepEqual(p.toasts, ["This rider still has an active delivery. Reassign or finish it first."]); assert.equal(p.state.loads, 0); assert.equal(b.disabled, false); assert.equal(b.textContent, "Archive");
++});
++
++test("click: double-clicking an action sends ONE request", { skip }, async () => {
++  const g = gate(); let sent = 0; const p = page({ api: { setRiderState: async () => { sent++; await g.p; return { changed: true }; } } });
++  const card = makeCard(); const b = btnFor("Deactivate", card); b.dataset = { rst: "legacy-rider-0001|deactivate" };
++  const one = click(p, { "button[data-rst]": b }); await flush(); const two = click(p, { "button[data-rst]": b }); await flush();
++  assert.equal(sent, 1); g.release(); await one; await two;
++});
++
++// -------------------------------------------------------- Review details (reads only, private papers)
++function reviewPage({ rider, docs, failRead = false }) {
++  const db = { collection: path => ({ get: async () => { if (failRead) throw new Error("permission-denied"); return { docs: Object.entries(docs || {}).map(([id, data]) => ({ id, data: () => ({ data }) })) }; } }) };
++  const p = page({ riders: [rider], db }); const box = el(); box.hidden = true; /* the real box starts with the hidden attribute */ return { p, box };
++}
++test("Review details: shows whether the KYC evidence is complete BEFORE the admin approves", { skip }, async () => {
++  const img = "data:image/jpeg;base64,AAAA";
++  let { p, box } = reviewPage({ rider: LEG({ approvalStatus: "PENDING", photo: img }), docs: { nidFront: img } }); await p.reviewRider("legacy-rider-0001", box);
++  assert.match(box.innerHTML, /KYC evidence present/); assert.doesNotMatch(box.innerHTML, /incomplete/);
++  ({ p, box } = reviewPage({ rider: LEG({ approvalStatus: "PENDING" }), docs: { nidFront: img } })); await p.reviewRider("legacy-rider-0001", box);
++  assert.match(box.innerHTML, /KYC evidence incomplete, missing: Profile photo/); assert.match(box.innerHTML, /server will refuse approval/);
++  ({ p, box } = reviewPage({ rider: LEG({ approvalStatus: "PENDING", photo: img }), docs: {} })); await p.reviewRider("legacy-rider-0001", box);
++  assert.match(box.innerHTML, /missing: Document front/);
++  ({ p, box } = reviewPage({ rider: LEG({ approvalStatus: "PENDING", photo: img }), docs: { nidFront: img }, failRead: true })); await p.reviewRider("legacy-rider-0001", box);
++  assert.match(box.innerHTML, /Could not load the KYC papers/); assert.doesNotMatch(box.innerHTML, /KYC evidence present/, "a failed read must never look like complete evidence");
++});
++
++test("Review details: images only from in-page data URLs; private-storage KYC is listed but never linked; verification status and rejection reason are shown", { skip }, async () => {
++  const img = "data:image/jpeg;base64,AAAA";
++  let { p, box } = reviewPage({ rider: LEG({ approvalStatus: "PENDING", photo: img }), docs: { nidFront: img, nidBack: "https://evil.example/x.jpg" } }); await p.reviewRider("legacy-rider-0001", box);
++  assert.ok(/src="data:image\/jpeg;base64,AAAA"/.test(box.innerHTML)); assert.ok(!/src="https?:/.test(box.innerHTML), "no remote/public image URLs"); assert.match(box.innerHTML, /Document back: missing/);
++  ({ p, box } = reviewPage({ rider: CAN({ verification: { status: "rejected", rejectionReason: "Blurry <b>photo</b>", documents: [{ type: "national_id", storagePath: "rider-kyc/u/a.jpg" }] } }), docs: {} })); await p.reviewRider("canon-rider-0001", box);
++  assert.match(box.innerHTML, /private storage: national_id/); assert.match(box.innerHTML, /never exposed through public links/); assert.ok(!/rider-kyc\//.test(box.innerHTML), "storage paths are not rendered");
++  assert.match(box.innerHTML, /Verification: <b>rejected<\/b>/); assert.ok(box.innerHTML.includes("Blurry &lt;b&gt;photo&lt;/b&gt;"), "rejection reason is escaped");
++  assert.doesNotMatch(box.innerHTML, /KYC evidence (present|incomplete)/, "legacy evidence notice is not shown for storage-based KYC");
++  assert.equal(box.hidden, false, "first press opens the panel"); await p.reviewRider("canon-rider-0001", box); assert.equal(box.hidden, true, "pressing Review details again hides the panel");
++});
++
++// -------------------------------------------------------- static regression audit of the Rider section
++test("audit: no Firestore WRITE remains in the Rider management section except the documented rider-without-login add", { skip }, () => {
++  const section = cut("// ===== Riders (admin only) =====", "// ===== Rider cash (admin) =====");
++  const writes = section.split("\n").filter(l => /\.(set|update|delete|add)\(|runTransaction|writeBatch/.test(l) && !/riderBusy/.test(l));
++  assert.equal(writes.length, 1, writes.join("\n")); assert.match(writes[0], /db\.collection\('riders'\)\.add\(\{name,phone,active:true,createdAt:TS\}\)/);
++  assert.match(section, /RETAINED direct write/); assert.ok(!/approvalStatus:\s*st|\.delete\(\)/.test(section));
++});
++
++test("audit: the Add-rider-with-login flow still goes through /api/create-rider and the riderCode display is kept", { skip }, () => {
++  assert.match(inline, /fetch\('\/api\/create-rider'/); assert.ok(inline.includes("r.riderCode?'#'+esc(r.riderCode)+' · '"));
++  assert.ok(/id="rf"/.test(html) && /id="rdlist"/.test(html) && /id="rshowArch"/.test(html));
++});
+diff --git a/backend/tests/phase12-rider-admin.test.js b/backend/tests/phase12-rider-admin.test.js
+new file mode 100644
+index 0000000..38558a4
+--- /dev/null
++++ b/backend/tests/phase12-rider-admin.test.js
+@@ -0,0 +1,356 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { FakeFirestore, opts } from "./helpers/fake-firestore.js";
++import { setRiderAdminState, RIDER_ACTIONS } from "../functions/_shared/admin/riders.js";
++import { reviewRiderKyc, dispatchDelivery } from "../functions/_shared/logistics/service.js";
++import { normalizeRider } from "../functions/_shared/compat/legacy-schema.js";
++
++const env = {};
++const T0 = new Date("2026-11-20T10:00:00.000Z");
++const admin = { uid: "admin-user-0001", role: "admin" };
++const superAdmin = { uid: "super-user-0001", role: "super_admin" };
++const IMG = "data:image/jpeg;base64,AAAA";
++
++// ---- identities
++const V = "legacy-verified-0001", U = "legacy-unverified-01", P = "legacy-pending-0001", C = "canon-verified-0001", CU = "canon-unverified-001", NL = "NoLoginRiderDocId0001";
++const act = (f, id, action, user = admin) => setRiderAdminState(env, user, id, { action }, opts(f));
++
++function world() {
++  const f = new FakeFirestore();
++  // legacy self-signup rider, approved earlier by an admin, with full KYC evidence, online with a live presence record
++  f.seed(`riders/${V}`, { name: "Verified Legacy", phone: "01700000001", approvalStatus: "APPROVED", active: true, isOnline: true, authUid: V, privacyAccepted: true, photo: IMG, approvedAt: T0, riderCode: "10001", vehicleType: "Bike", createdAt: T0 });
++  f.seed(`riders/${V}/docs/nidFront`, { data: IMG, createdAt: T0 });
++  f.seed(`riderPresence/${V}`, { riderUid: V, online: true, location: { latitude: 22.3, longitude: 91.8 }, locationUpdatedAt: new Date(), updatedAt: T0 });
++  // legacy rider approved WITHOUT any KYC (created by the old create-rider.js)
++  f.seed(`riders/${U}`, { name: "Admin Created", phone: "01700000002", approvalStatus: "APPROVED", active: true, isOnline: false, authUid: U, createdAt: T0 });
++  // legacy pending self-signup with evidence
++  f.seed(`riders/${P}`, { name: "Pending One", phone: "01700000003", approvalStatus: "PENDING", active: true, isOnline: false, authUid: P, privacyAccepted: true, photo: IMG, createdAt: T0 });
++  f.seed(`riders/${P}/docs/nidFront`, { data: IMG, createdAt: T0 });
++  // canonical riders
++  f.seed(`riders/${C}`, { schemaVersion: 1, riderUid: C, displayName: "Canon Verified", name: "Canon Verified", phone: "+8801700000004", authUid: C, status: "active", online: true, approvalStatus: "APPROVED", active: true, isOnline: true, riderCode: "10002", verification: { status: "approved", documents: [{ type: "national_id", storagePath: `rider-kyc/${C}/a.jpg` }], submittedAt: T0, reviewedAt: T0, reviewedBy: "admin-user-0001" }, createdAt: T0 });
++  f.seed(`riders/${CU}`, { schemaVersion: 1, riderUid: CU, displayName: "Canon Unverified", name: "Canon Unverified", authUid: CU, status: "active", online: false, approvalStatus: "APPROVED", active: true, isOnline: false, verification: { status: "legacy_unverified", documents: [], source: "legacy_admin_created" }, createdAt: T0 });
++  // admin-added rider without an app login (random doc id, no authUid, no approvalStatus)
++  f.seed(`riders/${NL}`, { name: "Phone Rider", phone: "01700000009", active: true, createdAt: T0 });
++  // an order the dispatch tests can use
++  f.seed("orders/CHV-ABC234", { tn: "CHV-ABC234", type: "book", status: "Order Received", merchantUid: null, createdAt: T0 });
++  return f;
++}
++const dispatchTo = (f, riderUid) => dispatchDelivery(env, admin, null, { trackingNumber: "CHV-ABC234", riderUid }, opts(f));
++const audits = (f, action) => f.list_("adminAuditLogs").map(p => f.plain(p)).filter(a => !action || a.action === action);
++const nothingWritten = f => assert.equal(f.list_("adminAuditLogs").length, 0, "no audit event may exist when nothing happened");
++
++// =================================================================== 1. admin-only authorization
++test("authorization: every rider action and the KYC review refuse non-admins and anonymous callers, and change nothing", async () => {
++  const f = world(); const before = JSON.stringify([...f.docs.keys()].sort());
++  for (const user of [{ uid: "ops-user-00001", role: "operations" }, { uid: V, role: "customer" }, { uid: "m-user-000001", role: "merchant" }, { uid: "r-user-000001", role: "rider" }, { uid: "x-user-000001" }]) {
++    for (const a of RIDER_ACTIONS) await assert.rejects(act(f, V, a, user), e => e.code === "ADMIN_ONLY" && e.status === 403, `${user.role}:${a}`);
++    await assert.rejects(reviewRiderKyc(env, user, P, { decision: "approve" }, opts(f)), e => e.status === 403);
++  }
++  for (const a of RIDER_ACTIONS) await assert.rejects(setRiderAdminState(env, null, V, { action: a }, opts(f)), e => e.status === 401);
++  await assert.rejects(setRiderAdminState(env, {}, V, { action: "block" }, opts(f)), e => e.status === 401);
++  assert.equal(JSON.stringify([...f.docs.keys()].sort()), before); assert.equal(f.plain(`riders/${V}`).approvalStatus, "APPROVED"); nothingWritten(f);
++});
++
++test("authorization: both admin and super_admin are accepted", async () => {
++  const f = world();
++  assert.equal((await act(f, V, "deactivate", admin)).changed, true);
++  assert.equal((await act(f, V, "activate", superAdmin)).changed, true);
++});
++
++// =================================================================== 2. legacy block / unblock
++test("legacy block: BLOCKED, forced offline (rider doc + presence), unrelated fields untouched, audited; repeat is a no-op", async () => {
++  const f = world(); const before = f.plain(`riders/${V}`);
++  const r = await act(f, V, "block");
++  assert.deepEqual([r.changed, r.blocked, r.status], [true, true, "suspended"]);
++  const after = f.plain(`riders/${V}`);
++  assert.equal(after.approvalStatus, "BLOCKED"); assert.equal(after.isOnline, false); assert.equal(after.blockedBy, admin.uid); assert.deepEqual(after.blockedFrom, { status: null, approvalStatus: "APPROVED" });
++  for (const k of ["name", "phone", "photo", "riderCode", "active", "authUid", "privacyAccepted", "vehicleType", "approvedAt"]) assert.deepEqual(after[k], before[k], `${k} must not change`);
++  assert.equal(fakeRaw(f, V).createdAt.timestampValue, T0.toISOString(), "untouched Timestamp keeps its type");
++  assert.equal(f.plain(`riderPresence/${V}`).online, false); assert.equal(f.plain(`riderPresence/${V}`).location, null);
++  assert.equal(audits(f, "rider.block").length, 1); assert.equal(audits(f, "rider.block")[0].targetId, V);
++  assert.equal((await act(f, V, "block")).changed, false); assert.equal(audits(f).length, 1);
++  assert.equal(f.list_("riders/" + V + "/docs").length, 1, "KYC evidence untouched");
++});
++function fakeRaw(f, id) { return f.raw(`riders/${id}`); }
++
++test("legacy unblock of a KYC-verified rider returns to APPROVED (offline), keeps riderCode, audited", async () => {
++  const f = world(); await act(f, V, "block");
++  const r = await act(f, V, "unblock");
++  assert.deepEqual([r.changed, r.blocked, r.status, r.requiresKycReview], [true, false, "active", false]);
++  const d = f.plain(`riders/${V}`); assert.equal(d.approvalStatus, "APPROVED"); assert.equal(d.isOnline, false); assert.equal(d.riderCode, "10001"); assert.equal(d.unblockedBy, admin.uid);
++  assert.equal(audits(f, "rider.unblock").length, 1);
++  assert.equal((await act(f, V, "unblock")).changed, false, "unblocking a non-blocked rider is a no-op");
++});
++
++// =================================================================== 3. canonical block / unblock
++test("canonical block/unblock: status suspended/active with mirrors, never online while blocked, ineligible for dispatch", async () => {
++  const f = world();
++  await dispatchTo(f, C).then(r => assert.equal(r.status, 201)); // eligible before (verified + online)
++  const g = world(); await act(g, C, "block");
++  const d = g.plain(`riders/${C}`); assert.equal(d.status, "suspended"); assert.equal(d.online, false); assert.equal(d.approvalStatus, "BLOCKED"); assert.equal(d.isOnline, false); assert.equal(d.blockedFrom.status, "active");
++  assert.equal(d.verification.status, "approved", "verification record untouched"); assert.equal(d.active, true, "the active flag is not touched by a block");
++  assert.equal(normalizeRider(d, C).status, "suspended");
++  await assert.rejects(dispatchTo(g, C), e => e.code === "RIDER_UNAVAILABLE");
++  await act(g, C, "unblock");
++  const u = g.plain(`riders/${C}`); assert.equal(u.status, "active"); assert.equal(u.approvalStatus, "APPROVED"); assert.equal(u.online, false); assert.equal(u.verification.status, "approved");
++  assert.equal(g.raw(`riders/${C}`).verification.mapValue.fields.reviewedAt.timestampValue, T0.toISOString(), "nested Timestamps keep their type");
++});
++
++test("blocking reports (never cancels) a live delivery and forces the rider offline", async () => {
++  const f = world(); f.seed(`riderActiveAssignments/${V}`, { riderUid: V, deliveryId: "delivery-live001" }).seed("deliveries/delivery-live001", { deliveryId: "delivery-live001", riderUid: V, status: "accepted" });
++  const r = await act(f, V, "block");
++  assert.deepEqual(r.activeDelivery, { deliveryId: "delivery-live001", status: "accepted" });
++  assert.equal(f.plain("deliveries/delivery-live001").status, "accepted", "the delivery is NOT changed by a block");
++  assert.equal(audits(f, "rider.block")[0].metadata.activeDeliveryId, "delivery-live001");
++});
++
++// =================================================================== 4. unverified riders can never become eligible
++test("unblocking a rider WITHOUT demonstrable KYC returns them to review, never to active (legacy)", async () => {
++  const f = world(); await act(f, U, "block");
++  const r = await act(f, U, "unblock");
++  assert.deepEqual([r.status, r.requiresKycReview], ["pending_verification", true]);
++  assert.equal(f.plain(`riders/${U}`).approvalStatus, "PENDING");
++  await assert.rejects(dispatchTo(f, U), e => e.code === "RIDER_UNAVAILABLE");
++  assert.equal((await act(f, U, "activate")).changed, false, "active flag is already true, so Activate is a no-op and cannot promote a pending rider");
++  assert.equal(f.plain(`riders/${U}`).approvalStatus, "PENDING");
++});
++
++test("unblock: legacy rider missing any one KYC element (photo, nidFront, approvedAt, privacy flag) goes to review", async () => {
++  for (const [name, mutate] of [["no photo", d => { delete d.photo; }], ["no approvedAt", d => { delete d.approvedAt; }], ["no privacy flag", d => { d.privacyAccepted = false; }]]) {
++    const f = world(); const d = f.plain(`riders/${V}`); mutate(d); f.seed(`riders/${V}`, d);
++    await act(f, V, "block"); const r = await act(f, V, "unblock"); assert.equal(r.requiresKycReview, true, name); assert.equal(f.plain(`riders/${V}`).approvalStatus, "PENDING", name);
++  }
++  const f = world(); f.docs.delete(`riders/${V}/docs/nidFront`); await act(f, V, "block"); assert.equal((await act(f, V, "unblock")).requiresKycReview, true, "no nidFront");
++});
++
++test("unblock (canonical): legacy_unverified -> pending_verification; submitted -> verification_submitted; previously rejected -> rejected", async () => {
++  const f = world(); await act(f, CU, "block"); const r = await act(f, CU, "unblock");
++  assert.equal(r.status, "pending_verification"); assert.equal(f.plain(`riders/${CU}`).status, "pending_verification"); assert.equal(f.plain(`riders/${CU}`).approvalStatus, "PENDING"); assert.equal(f.plain(`riders/${CU}`).verification.status, "legacy_unverified");
++  await assert.rejects(dispatchTo(f, CU), e => e.code === "RIDER_UNAVAILABLE");
++  const g = world(); g.seed("riders/canon-submitted-001", { schemaVersion: 1, riderUid: "canon-submitted-001", authUid: "canon-submitted-001", status: "suspended", approvalStatus: "BLOCKED", active: true, verification: { status: "submitted", documents: [{}] } });
++  assert.equal((await act(g, "canon-submitted-001", "unblock")).status, "verification_submitted");
++  const h = world(); h.seed("riders/canon-rejected-001", { schemaVersion: 1, riderUid: "canon-rejected-001", authUid: "canon-rejected-001", status: "suspended", approvalStatus: "BLOCKED", active: true, blockedFrom: { status: "rejected" }, verification: { status: "rejected" } });
++  assert.equal((await act(h, "canon-rejected-001", "unblock")).status, "rejected");
++  const i = world(); i.seed(`riders/${P}`, { ...i.plain(`riders/${P}`), approvalStatus: "REJECTED" }); await act(i, P, "block"); assert.equal((await act(i, P, "unblock")).status, "rejected", "a rejected rider blocked and unblocked is still rejected");
++});
++
++test("after unblock-to-review the ONLY way back to active is the KYC review (evidence enforced)", async () => {
++  const f = world(); await act(f, P, "block"); const r = await act(f, P, "unblock"); assert.equal(r.status, "pending_verification");
++  await reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(f));
++  assert.equal(f.plain(`riders/${P}`).approvalStatus, "APPROVED");
++  const g = world(); await act(g, U, "block"); await act(g, U, "unblock");
++  await assert.rejects(reviewRiderKyc(env, admin, U, { decision: "approve" }, opts(g)), e => e.code === "KYC_NOT_SUBMITTED");
++  assert.equal(g.plain(`riders/${U}`).approvalStatus, "PENDING");
++});
++
++test("activate/deactivate: the active flag is an operational pause and never grants eligibility", async () => {
++  const f = world();
++  const d = await act(f, V, "deactivate");
++  assert.deepEqual([d.changed, d.active, d.status], [true, false, "suspended"]);
++  const doc = f.plain(`riders/${V}`); assert.equal(doc.active, false); assert.equal(doc.isOnline, false); assert.equal(doc.approvalStatus, "APPROVED", "deactivate does not touch KYC state"); assert.equal(doc.deactivatedBy, admin.uid);
++  assert.equal(f.plain(`riderPresence/${V}`).online, false);
++  await assert.rejects(dispatchTo(f, V), e => e.code === "RIDER_UNAVAILABLE");
++  assert.equal((await act(f, V, "deactivate")).changed, false);
++  const a = await act(f, V, "activate"); assert.deepEqual([a.changed, a.active, a.status], [true, true, "active"]);
++  assert.equal(f.plain(`riders/${V}`).isOnline, false, "activation never puts a rider online"); assert.equal(f.plain(`riders/${V}`).approvalStatus, "APPROVED");
++  assert.equal((await act(f, V, "activate")).changed, false);
++});
++
++test("activate refuses riders that are not approved or are blocked (activation is not approval)", async () => {
++  const f = world();
++  f.seed(`riders/${P}`, { ...f.plain(`riders/${P}`), active: false });
++  f.seed("riders/rej-rider-00001", { name: "Rej", approvalStatus: "REJECTED", active: false, authUid: "rej-rider-00001" });
++  await assert.rejects(act(f, P, "activate"), e => e.code === "RIDER_NOT_APPROVED" && e.status === 409);
++  await assert.rejects(act(f, "rej-rider-00001", "activate"), e => e.code === "RIDER_NOT_APPROVED");
++  f.seed("riders/blocked-rider-001", { name: "B", approvalStatus: "BLOCKED", active: false, authUid: "blocked-rider-001" });
++  await assert.rejects(act(f, "blocked-rider-001", "activate"), e => e.code === "RIDER_BLOCKED");
++  f.seed("riders/canon-pending-0001", { schemaVersion: 1, riderUid: "canon-pending-0001", authUid: "canon-pending-0001", status: "pending_verification", approvalStatus: "PENDING", active: false, verification: { status: "not_submitted" } });
++  await assert.rejects(act(f, "canon-pending-0001", "activate"), e => e.code === "RIDER_NOT_APPROVED");
++  assert.equal(f.plain("riders/canon-pending-0001").active, false);
++});
++
++test("canonical deactivate: status stays active, effective eligibility is suspended, and it is NOT reported as drift", async () => {
++  const f = world(); await act(f, C, "deactivate");
++  const d = f.plain(`riders/${C}`); assert.equal(d.status, "active"); assert.equal(d.active, false); assert.equal(d.online, false);
++  const v = normalizeRider(d, C); assert.equal(v.status, "suspended"); assert.equal(v.drift, null);
++  assert.equal(normalizeRider({ ...d, deactivatedBy: undefined }, C).drift, "legacy_mirror_more_restrictive", "an undeclared active:false is still drift");
++  await assert.rejects(dispatchTo(f, C), e => e.code === "RIDER_UNAVAILABLE");
++  await act(f, C, "activate"); assert.equal(f.plain(`riders/${C}`).active, true); assert.equal(normalizeRider(f.plain(`riders/${C}`), C).status, "active");
++});
++
++test("reopen_review ('Set pending'): legacy active -> PENDING offline; canonical with documents -> submitted and then approvable; without documents -> must resubmit", async () => {
++  const f = world(); const r = await act(f, V, "reopen_review");
++  assert.deepEqual([r.changed, r.status], [true, "pending_verification"]); assert.equal(f.plain(`riders/${V}`).approvalStatus, "PENDING"); assert.equal(f.plain(`riders/${V}`).isOnline, false); assert.equal(f.plain(`riderPresence/${V}`).online, false);
++  assert.equal((await act(f, V, "reopen_review")).changed, false);
++  await reviewRiderKyc(env, admin, V, { decision: "approve" }, opts(f)); assert.equal(f.plain(`riders/${V}`).approvalStatus, "APPROVED"); assert.equal(f.plain(`riders/${V}`).riderCode, "10001", "existing riderCode kept");
++  const g = world(); const c = await act(g, C, "reopen_review");
++  const d = g.plain(`riders/${C}`); assert.equal(c.status, "verification_submitted"); assert.equal(d.verification.status, "submitted"); assert.equal(d.verification.reviewedBy, null); assert.equal(d.verification.documents.length, 1);
++  assert.equal(g.raw(`riders/${C}`).verification.mapValue.fields.submittedAt.timestampValue, T0.toISOString(), "unrelated nested Timestamp preserved");
++  await reviewRiderKyc(env, admin, C, { decision: "approve" }, opts(g)); assert.equal(g.plain(`riders/${C}`).status, "active"); assert.equal(g.plain(`riders/${C}`).riderCode, "10002");
++  const h = world(); assert.equal((await act(h, CU, "reopen_review")).status, "pending_verification"); assert.equal(h.plain(`riders/${CU}`).verification.status, "not_submitted");
++  await assert.rejects(reviewRiderKyc(env, admin, CU, { decision: "approve" }, opts(h)), e => e.code === "KYC_NOT_SUBMITTED");
++  const k = world(); await act(k, V, "block"); await assert.rejects(act(k, V, "reopen_review"), e => e.code === "RIDER_BLOCKED");
++});
++
++// =================================================================== 5-6. KYC approval (existing endpoint, behaviour preserved)
++test("KYC approve with valid legacy evidence: active, riderCode 10001, counter 10002, legacy mirror, audit with the code", async () => {
++  const f = world(); const r = await reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(f));
++  assert.deepEqual([r.status, r.verificationStatus], ["active", "approved"]);
++  const d = f.plain(`riders/${P}`);
++  assert.equal(d.approvalStatus, "APPROVED"); assert.equal(d.status, "active"); assert.equal(d.riderCode, "10001"); assert.equal(f.plain("config/riderCounter").next, 10002);
++  assert.equal(d.verification.source, "legacy_kyc_review"); assert.equal(d.verification.reviewedBy, admin.uid); assert.ok(f.raw(`riders/${P}`).approvedAt.timestampValue);
++  assert.equal(d.name, "Pending One"); assert.equal(d.photo, IMG, "legacy evidence kept on the document");
++  assert.equal(f.plain(`riders/${P}/docs/nidFront`).data, IMG);
++  const a = audits(f, "rider.kyc.approve"); assert.equal(a.length, 1); assert.equal(a[0].metadata.riderCode, "10001");
++});
++
++test("KYC approve WITHOUT the required evidence fails and writes nothing (no counter, no code, no audit)", async () => {
++  for (const [name, mutate] of [["no photo", f => { const d = f.plain(`riders/${P}`); delete d.photo; f.seed(`riders/${P}`, d); }], ["no nidFront", f => f.docs.delete(`riders/${P}/docs/nidFront`)], ["neither", f => { const d = f.plain(`riders/${P}`); delete d.photo; f.seed(`riders/${P}`, d); f.docs.delete(`riders/${P}/docs/nidFront`); }], ["empty photo", f => f.seed(`riders/${P}`, { ...f.plain(`riders/${P}`), photo: "" })]]) {
++    const f = world(); mutate(f);
++    await assert.rejects(reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(f)), e => e.code === "KYC_NOT_SUBMITTED" && e.status === 409, name);
++    assert.equal(f.plain(`riders/${P}`).approvalStatus, "PENDING", name); assert.equal(f.plain(`riders/${P}`).riderCode, undefined); assert.equal(f.exists("config/riderCounter"), false, name); nothingWritten(f);
++  }
++  const g = world(); g.seed("riders/canon-nokyc-0001", { schemaVersion: 1, riderUid: "canon-nokyc-0001", status: "pending_verification", verification: { status: "not_submitted" } });
++  await assert.rejects(reviewRiderKyc(env, admin, "canon-nokyc-0001", { decision: "approve" }, opts(g)), e => e.code === "KYC_NOT_SUBMITTED");
++});
++
++// =================================================================== 7. KYC rejection with a reason
++test("KYC reject with a meaningful reason: REJECTED, reason stored on the rider and in the audit event", async () => {
++  const f = world(); const r = await reviewRiderKyc(env, admin, P, { decision: "reject", reason: "NID photo is blurry" }, opts(f));
++  assert.deepEqual([r.status, r.verificationStatus], ["rejected", "rejected"]);
++  const d = f.plain(`riders/${P}`); assert.equal(d.approvalStatus, "REJECTED"); assert.equal(d.verification.rejectionReason, "NID photo is blurry"); assert.equal(d.riderCode, undefined); assert.equal(f.exists("config/riderCounter"), false, "rejection never consumes a rider code");
++  assert.equal(audits(f, "rider.kyc.reject")[0].metadata.reason, "NID photo is blurry");
++  const bn = world(); await reviewRiderKyc(env, admin, P, { decision: "reject", reason: "ছবি অস্পষ্ট" }, opts(bn)); assert.equal(bn.plain(`riders/${P}`).approvalStatus, "REJECTED");
++});
++
++test("KYC reject refuses missing or meaningless reasons", async () => {
++  for (const reason of [undefined, null, "", "   ", "ab", "abc", "....", "!!!!!", "a.b.", "x".repeat(241)]) {
++    const f = world();
++    await assert.rejects(reviewRiderKyc(env, admin, P, { decision: "reject", ...(reason === undefined ? {} : { reason }) }, opts(f)), e => e.status === 400, JSON.stringify(reason));
++    assert.equal(f.plain(`riders/${P}`).approvalStatus, "PENDING"); nothingWritten(f);
++  }
++});
++
++// =================================================================== 8. rider code
++test("riderCode: sequential approvals get 10001, 10002 …; existing codes are kept; a configured counter is honoured", async () => {
++  const f = world(); f.seed("riders/legacy-pending-0002", { ...f.plain(`riders/${P}`), authUid: "legacy-pending-0002" }); f.seed("riders/legacy-pending-0002/docs/nidFront", { data: IMG });
++  await reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(f)); await reviewRiderKyc(env, admin, "legacy-pending-0002", { decision: "approve" }, opts(f));
++  assert.deepEqual([f.plain(`riders/${P}`).riderCode, f.plain("riders/legacy-pending-0002").riderCode, f.plain("config/riderCounter").next], ["10001", "10002", 10003]);
++  const g = world(); g.seed("config/riderCounter", { next: 20000 }); await reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(g)); assert.equal(g.plain(`riders/${P}`).riderCode, "20000"); assert.equal(g.plain("config/riderCounter").next, 20001);
++  const h = world(); h.seed("config/riderCounter", { next: 30000 }); h.seed(`riders/${P}`, { ...h.plain(`riders/${P}`), riderCode: "10077" }); await reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(h));
++  assert.equal(h.plain(`riders/${P}`).riderCode, "10077"); assert.equal(h.plain("config/riderCounter").next, 30000, "an existing code does not advance the counter");
++});
++
++test("riderCode: three concurrent approvals of different riders get three DIFFERENT codes (no duplicates)", async () => {
++  const f = world(); const ids = ["legacy-pending-0002", "legacy-pending-0003", "legacy-pending-0004"];
++  for (const id of ids) { f.seed(`riders/${id}`, { ...f.plain(`riders/${P}`), authUid: id, name: id }); f.seed(`riders/${id}/docs/nidFront`, { data: IMG }); }
++  await Promise.all(ids.map(id => reviewRiderKyc(env, admin, id, { decision: "approve" }, opts(f))));
++  const codes = ids.map(id => f.plain(`riders/${id}`).riderCode).sort();
++  assert.deepEqual(codes, ["10001", "10002", "10003"]); assert.equal(f.plain("config/riderCounter").next, 10004); assert.ok(f.stats.aborts >= 1, "the conflict must really have been detected and retried");
++});
++
++// =================================================================== 9. duplicate approval / idempotency
++test("duplicate approval: the second request is refused (409), the code and counter do not change, one audit event", async () => {
++  const f = world(); await reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(f));
++  await assert.rejects(reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(f)), e => e.code === "KYC_NOT_SUBMITTED" && e.status === 409);
++  assert.equal(f.plain(`riders/${P}`).riderCode, "10001"); assert.equal(f.plain("config/riderCounter").next, 10002); assert.equal(audits(f, "rider.kyc.approve").length, 1);
++});
++
++test("concurrent duplicate approval of the SAME rider: exactly one succeeds, the counter advances once", async () => {
++  const f = world();
++  const results = await Promise.allSettled([reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(f)), reviewRiderKyc(env, admin, P, { decision: "approve" }, opts(f)), reviewRiderKyc(env, super_(), P, { decision: "approve" }, opts(f))]);
++  assert.equal(results.filter(r => r.status === "fulfilled").length, 1); assert.ok(results.filter(r => r.status === "rejected").every(r => r.reason.code === "KYC_NOT_SUBMITTED"));
++  assert.equal(f.plain("config/riderCounter").next, 10002); assert.equal(audits(f, "rider.kyc.approve").length, 1); assert.equal(f.plain(`riders/${P}`).riderCode, "10001");
++});
++function super_() { return superAdmin; }
++
++test("state actions are idempotent under concurrency: simultaneous block requests write and audit once", async () => {
++  const f = world(); const rs = await Promise.all([act(f, V, "block"), act(f, V, "block"), act(f, V, "block")]);
++  assert.equal(rs.filter(r => r.changed).length, 1); assert.equal(audits(f, "rider.block").length, 1);
++});
++
++// =================================================================== archive (safe replacement for hard delete)
++test("archive: soft delete keeps the record, KYC evidence and history; rider becomes ineligible and offline", async () => {
++  const f = world(); const r = await act(f, V, "archive");
++  assert.deepEqual([r.changed, r.archived, r.blocked, r.active], [true, true, true, false]);
++  const d = f.plain(`riders/${V}`); assert.equal(d.archived, true); assert.equal(d.approvalStatus, "BLOCKED"); assert.equal(d.active, false); assert.equal(d.isOnline, false); assert.deepEqual(d.archivedFrom, { status: null, approvalStatus: "APPROVED", active: true });
++  for (const k of ["name", "phone", "photo", "riderCode", "authUid"]) assert.ok(d[k] !== undefined, `${k} kept`);
++  assert.equal(f.plain(`riders/${V}/docs/nidFront`).data, IMG, "KYC evidence is never deleted"); assert.equal(f.plain(`riderPresence/${V}`).online, false);
++  await assert.rejects(dispatchTo(f, V), e => e.code === "RIDER_UNAVAILABLE");
++  assert.equal((await act(f, V, "archive")).changed, false); assert.equal(audits(f, "rider.archive").length, 1);
++});
++
++test("archive is refused while the rider has a live delivery (assignment) or a live legacy order", async () => {
++  const f = world(); f.seed(`riderActiveAssignments/${V}`, { riderUid: V, deliveryId: "delivery-live001" }).seed("deliveries/delivery-live001", { deliveryId: "delivery-live001", riderUid: V, status: "picked_up" });
++  await assert.rejects(act(f, V, "archive"), e => e.code === "RIDER_HAS_ACTIVE_DELIVERY" && e.status === 409); assert.equal(f.plain(`riders/${V}`).archived, undefined);
++  const g = world(); g.seed("orders/CHV-ORD234", { tn: "CHV-ORD234", status: "On the Way", riderId: V, riderStage: "GOING_TO_CUSTOMER" });
++  await assert.rejects(act(g, V, "archive"), e => e.code === "RIDER_HAS_ACTIVE_DELIVERY");
++  g.seed("orders/CHV-ORD234", { tn: "CHV-ORD234", status: "Delivered", riderId: V, riderStage: "DELIVERED" }); assert.equal((await act(g, V, "archive")).archived, true, "a delivered order does not block archiving");
++  const h = world(); h.seed("orders/CHV-REJ234", { tn: "CHV-REJ234", status: "Order Received", riderId: V, riderStage: "REJECTED" }); assert.equal((await act(h, V, "archive")).archived, true, "an offer the rider rejected is not a live delivery");
++  const i = world(); i.seed(`riderActiveAssignments/${V}`, { riderUid: V, deliveryId: "delivery-old0001" }).seed("deliveries/delivery-old0001", { deliveryId: "delivery-old0001", riderUid: V, status: "offered", assignment: { expiresAt: new Date(Date.now() - 60000) } });
++  assert.equal((await act(i, V, "archive")).archived, true, "an expired offer does not block archiving");
++});
++
++test("archived riders cannot be unblocked/activated; restore only un-hides, the rider stays blocked until an explicit unblock (with KYC rule)", async () => {
++  const f = world(); await act(f, V, "archive");
++  await assert.rejects(act(f, V, "unblock"), e => e.code === "RIDER_ARCHIVED"); await assert.rejects(act(f, V, "activate"), e => e.code === "RIDER_ARCHIVED"); await assert.rejects(act(f, V, "reopen_review"), e => e.code === "RIDER_ARCHIVED");
++  const r = await act(f, V, "restore"); assert.deepEqual([r.changed, r.archived, r.blocked, r.active], [true, false, true, false]); assert.equal(f.plain(`riders/${V}`).approvalStatus, "BLOCKED");
++  assert.equal((await act(f, V, "restore")).changed, false);
++  await assert.rejects(dispatchTo(f, V), e => e.code === "RIDER_UNAVAILABLE");
++  const u = await act(f, V, "unblock");
++  assert.deepEqual([u.blocked, u.active, u.status, u.requiresKycReview], [false, false, "suspended", false], "unblocked (KYC verified) but still paused: archive had set active:false");
++  await assert.rejects(dispatchTo(f, V), e => e.code === "RIDER_UNAVAILABLE", "still ineligible until an explicit Activate");
++  const a = await act(f, V, "activate"); assert.deepEqual([a.active, a.status], [true, "active"]);
++});
++
++test("riders without an app login: deactivate/activate/archive/restore work; login-only actions say so; no login fields are invented", async () => {
++  const f = world();
++  await assert.rejects(act(f, NL, "block"), e => e.code === "RIDER_NO_LOGIN"); await assert.rejects(act(f, NL, "unblock"), e => e.code === "RIDER_NO_LOGIN"); await assert.rejects(act(f, NL, "reopen_review"), e => e.code === "RIDER_NO_LOGIN");
++  assert.equal((await act(f, NL, "deactivate")).active, false); assert.equal(f.plain(`riders/${NL}`).isOnline, undefined, "no online fields are written for a rider who cannot log in");
++  assert.equal((await act(f, NL, "activate")).active, true);
++  const a = await act(f, NL, "archive"); assert.equal(a.archived, true); const d = f.plain(`riders/${NL}`); assert.equal(d.approvalStatus, undefined); assert.equal(d.name, "Phone Rider");
++  assert.equal((await act(f, NL, "restore")).archived, false);
++});
++
++test("hard deletion is not offered: 'delete' is an invalid action and no record or subcollection is ever removed", async () => {
++  const f = world(); await assert.rejects(act(f, V, "delete"), e => e.code === "INVALID_RIDER_ACTION");
++  const before = [...f.docs.keys()].filter(k => k.startsWith("riders/")).sort();
++  for (const a of ["block", "unblock", "deactivate", "activate", "reopen_review", "archive", "restore"]) await act(f, V, a).catch(() => {});
++  for (const k of before) assert.ok(f.docs.has(k), `${k} still exists`);
++  assert.ok(!RIDER_ACTIONS.includes("delete"));
++});
++
++// =================================================================== 10. missing rider & invalid input
++test("missing rider: every action and the KYC review answer 404 RIDER_NOT_FOUND and write nothing", async () => {
++  const f = world();
++  for (const a of RIDER_ACTIONS) await assert.rejects(act(f, "missing-rider-0001", a), e => e.code === "RIDER_NOT_FOUND" && e.status === 404, a);
++  await assert.rejects(reviewRiderKyc(env, admin, "missing-rider-0001", { decision: "approve" }, opts(f)), e => e.code === "RIDER_NOT_FOUND"); nothingWritten(f);
++});
++
++test("invalid input: bad ids, bodies, actions and extra fields are 400 and change nothing", async () => {
++  const f = world();
++  for (const bad of ["short", "has space 123", "../../etc/passwd", "x".repeat(129), "", "rider/with/slash1"]) await assert.rejects(act(f, bad, "block"), e => e.status === 400, JSON.stringify(bad));
++  for (const body of [null, undefined, [], "block", 7]) await assert.rejects(setRiderAdminState(env, admin, V, body, opts(f)), e => e.status === 400, JSON.stringify(body));
++  await assert.rejects(setRiderAdminState(env, admin, V, {}, opts(f)), e => e.status === 400);
++  await assert.rejects(setRiderAdminState(env, admin, V, { action: "explode" }, opts(f)), e => e.code === "INVALID_RIDER_ACTION");
++  await assert.rejects(setRiderAdminState(env, admin, V, { action: "block", status: "active" }, opts(f)), e => e.code === "FIELD_NOT_ALLOWED");
++  await assert.rejects(setRiderAdminState(env, admin, V, { action: "block", approvalStatus: "APPROVED" }, opts(f)), e => e.code === "FIELD_NOT_ALLOWED");
++  await assert.rejects(setRiderAdminState(env, admin, V, { action: 5 }, opts(f)), e => e.status === 400);
++  await assert.rejects(reviewRiderKyc(env, admin, V, { decision: "maybe" }, opts(f)), e => e.code === "INVALID_REVIEW");
++  await assert.rejects(reviewRiderKyc(env, admin, V, { decision: "approve", extra: 1 }, opts(f)), e => e.code === "INVALID_REVIEW");
++  await assert.rejects(reviewRiderKyc(env, admin, "bad id", { decision: "approve" }, opts(f)), e => e.status === 400);
++  assert.equal(f.plain(`riders/${V}`).approvalStatus, "APPROVED"); nothingWritten(f);
++});
++
++// =================================================================== failure behaviour
++test("a failed commit leaves no partial state (block writes rider, presence and audit atomically)", async () => {
++  const f = world(); f.failNextCommit(Object.assign(new Error("boom"), { status: 500, code: "INTERNAL" }));
++  await assert.rejects(act(f, V, "block"));
++  assert.equal(f.plain(`riders/${V}`).approvalStatus, "APPROVED"); assert.equal(f.plain(`riderPresence/${V}`).online, true); nothingWritten(f);
++  assert.equal((await act(f, V, "block")).changed, true);
++});
++
++test("effective-state helper still fails closed for undeclared drift (Phase 11 behaviour preserved)", () => {
++  assert.equal(normalizeRider({ schemaVersion: 1, status: "active", approvalStatus: "BLOCKED" }, C).status, "suspended");
++  assert.equal(normalizeRider({ schemaVersion: 1, status: "pending_verification", approvalStatus: "APPROVED" }, C).status, "pending_verification");
++});
+diff --git a/website/admin-api.js b/website/admin-api.js
+index 63bf298..567ef7b 100644
+--- a/website/admin-api.js
++++ b/website/admin-api.js
+@@ -36,12 +36,35 @@
+         MERCHANT_REQUEST_ALREADY_DECIDED: 'This registration request has already been decided.',
+         MERCHANT_ACCOUNT_EXISTS: 'A merchant account already exists for this login.',
+         VERIFICATION_NOT_PENDING: 'This merchant verification is no longer pending.',
+-        MERCHANT_NOT_VERIFIED: 'Merchant verification must be approved before reactivation.'
++        MERCHANT_NOT_VERIFIED: 'Merchant verification must be approved before reactivation.',
++        RIDER_NOT_FOUND: 'Rider was not found. Refresh the list.',
++        KYC_NOT_SUBMITTED: 'This rider cannot be approved or rejected now: the required KYC documents are missing or the review was already decided. Open Review details and refresh.',
++        REJECTION_REASON_REQUIRED: 'Give a specific rejection reason (at least 5 characters).',
++        INVALID_REVIEW: 'Invalid review request.',
++        INVALID_RIDER_ACTION: 'This rider action is not supported.',
++        FIELD_NOT_ALLOWED: 'The request contained a field that is not allowed.',
++        RIDER_NO_LOGIN: 'This rider has no app login. Use Deactivate / Activate or Archive.',
++        RIDER_BLOCKED: 'This rider is blocked. Unblock the rider first.',
++        RIDER_ARCHIVED: 'This rider is archived. Restore the rider first.',
++        RIDER_NOT_APPROVED: 'Only an approved rider can be activated. Approve the rider KYC first.',
++        RIDER_HAS_ACTIVE_DELIVERY: 'This rider still has an active delivery. Reassign or finish it first.'
+       };
+-      throw new Error(messages[body.code] || body.message || ('Admin API request failed (' + response.status + ').'));
++      const failure = (body && body.error) || {};
++      const code = failure.code || body.code;
++      throw new Error(messages[code] || failure.message || body.message || ('Admin API request failed (' + response.status + ').'));
+     }
+     return body;
+   }
++  const RIDER_ACTIONS = ['block', 'unblock', 'activate', 'deactivate', 'reopen_review', 'archive', 'restore'];
++  function riderIdOrThrow(value) {
++    const id = String(value || '');
++    if (!/^[A-Za-z0-9_-]{8,128}$/.test(id)) throw new Error('Invalid rider ID.');
++    return id;
++  }
++  // Same rule as the server: at least 5 characters, of which at least 3 letters/digits (any script).
++  function isMeaningfulReason(text) {
++    return text.length >= 5 && text.length <= 240 && (text.match(/[\p{L}\p{N}]/gu) || []).length >= 3;
++  }
+   global.CholvoAdminApi = {
+     updateLegacyOrderStatus: function (trackingNumber, status) {
+       if (!/^CHV-[A-Z0-9]{4,12}$/i.test(String(trackingNumber || ''))) throw new Error('Invalid tracking number.');
+@@ -71,6 +94,30 @@
+         headers: { 'Idempotency-Key': idempotencyKey },
+         body: JSON.stringify({ trackingNumber: trackingNumber, riderUid: riderUid })
+       });
+-    }
++    },
++    // ---- Phase 12: Rider administration. Server-authoritative; there is intentionally NO Firestore fallback for any of these.
++    reviewRiderKyc: function (riderUid, decision, reason) {
++      const id = riderIdOrThrow(riderUid);
++      if (decision !== 'approve' && decision !== 'reject') throw new Error('Decision must be approve or reject.');
++      const body = { decision: decision };
++      if (decision === 'reject') {
++        const text = String(reason == null ? '' : reason).trim();
++        if (!isMeaningfulReason(text)) throw new Error('Give a specific rejection reason (at least 5 characters).');
++        body.reason = text;
++      }
++      return request('/api/admin/riders/' + encodeURIComponent(id) + '/verification', { method: 'POST', body: JSON.stringify(body) });
++    },
++    setRiderState: function (riderUid, action) {
++      const id = riderIdOrThrow(riderUid);
++      if (RIDER_ACTIONS.indexOf(action) < 0) throw new Error('Unsupported rider action.');
++      return request('/api/admin/riders/' + encodeURIComponent(id) + '/status', { method: 'PATCH', body: JSON.stringify({ action: action }) });
++    },
++    blockRider: function (riderUid) { return this.setRiderState(riderUid, 'block'); },
++    unblockRider: function (riderUid) { return this.setRiderState(riderUid, 'unblock'); },
++    activateRider: function (riderUid) { return this.setRiderState(riderUid, 'activate'); },
++    deactivateRider: function (riderUid) { return this.setRiderState(riderUid, 'deactivate'); },
++    reopenRiderReview: function (riderUid) { return this.setRiderState(riderUid, 'reopen_review'); },
++    archiveRider: function (riderUid) { return this.setRiderState(riderUid, 'archive'); },
++    restoreRider: function (riderUid) { return this.setRiderState(riderUid, 'restore'); }
+   };
+ })(window);
+diff --git a/website/admin.html b/website/admin.html
+index ba4b0de..1fd9ec9 100644
+--- a/website/admin.html
++++ b/website/admin.html
+@@ -147,6 +147,7 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
+      <input id="rvn" placeholder="Vehicle number (optional)" maxlength="30" aria-label="Vehicle number">
+      <button class="btn">Add rider</button>
+     </form></div>
++   <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:#6B7A94;margin:6px 0"><input type="checkbox" id="rshowArch"> <span id="rshowArchL">Show archived riders</span></label>
+    <div id="rdlist"></div>
+   </div>
+   <div id="rcV" hidden>
+@@ -490,32 +491,85 @@ async function loadRiders(){
+  catch(err){$('#rdlist').innerHTML='<p class="msg">Could not load riders. Publish the latest Firestore rules first.</p>'}}
+ const RLAB={firstName:'First name',lastName:'Last name',gender:'Gender',email:'Email',dob:'Date of birth',docType:'Document',docNumber:'Document no.',presentAddress:'Present address',permanentAddress:'Permanent address',city:'City',zone:'Zone',vehicleType:'Vehicle',vehicleNumber:'Vehicle no.',licenseNo:'Licence no.',nomineeName:'Nominee',nomineePhone:'Nominee mobile',nomineeNid:'Nominee NID',nomineeRelation:'Relationship',referralCode:'Referral code'};
+ const RDOC={nidFront:'Document front',nidBack:'Document back',utility:'Utility bill',nomFront:'Nominee NID front',nomBack:'Nominee NID back'};
++// ---- Phase 12: every Rider state change goes through the authenticated Admin API (CholvoAdminApi). There is NO Firestore fallback:
++// if a request fails the admin sees the error and nothing is written. Firestore is used here for READS only.
++const riderBusy=new Set();
++// Mirrors the server's fail-closed reading of a rider (display only: the server re-checks everything).
++function riderState(r){
++ const canon=typeof r.status==='string';
++ const login=canon||(typeof r.authUid==='string'&&r.authUid===r.id);
++ let st;
++ if(canon){st=({active:'APPROVED',pending_verification:'PENDING',verification_submitted:'PENDING',rejected:'REJECTED',suspended:'BLOCKED'})[r.status]||'BLOCKED';
++  if(st==='APPROVED'&&(r.approvalStatus==='BLOCKED'||r.approvalStatus==='REJECTED'))st=r.approvalStatus}
++ else st=r.approvalStatus||'PENDING';
++ return{login,st,blocked:st==='BLOCKED',paused:r.active===false,archived:r.archived===true}}
++const riderReasonOk=t=>t.length>=5&&t.length<=240&&(t.match(/[\p{L}\p{N}]/gu)||[]).length>=3;
++function riderButtons(r,s){
++ const id=esc(r.id),b=(a,l,t)=>`<button data-rst="${id}|${a}"${t?` title="${esc(t)}"`:''}>${l}</button>`;
++ if(s.archived)return b('restore','Restore','Bring the rider back into the list. The rider stays blocked and inactive until you unblock and activate.');
++ let h='';
++ if(r.privacyAccepted||r.verification)h+=`<button data-rv="${id}">Review details</button>`;
++ if(s.login){
++  if(s.st==='PENDING')h+=`<button data-rap="${id}">Approve</button><button data-rrj="${id}">Reject</button>`;
++  if(s.st==='APPROVED'||s.st==='REJECTED')h+=b('reopen_review','Set pending','Re-open the KYC review. The rider cannot work until approved again.');
++  h+=s.blocked?b('unblock','Unblock','A rider without approved KYC returns to review, never straight to active.'):b('block','Block','Force offline and stop deliveries');
++ }
++ h+=s.paused?b('activate','Activate','Re-enable an approved rider. This is NOT KYC approval.'):b('deactivate','Deactivate','Pause this rider. Does not change KYC approval.');
++ h+=b('archive','Archive','Hide the rider. Records, KYC papers and delivery history are kept.');
++ return h}
+ function drawRiders(){
++ const showArch=$('#rshowArch').checked,nArch=riders.filter(r=>r.archived===true).length;
++ $('#rshowArchL').textContent='Show archived riders ('+nArch+')';
+  if(!riders.length){$('#rdlist').innerHTML='<p class="msg">No riders yet. Add one above.</p>';return}
+- const rank=r=>(r.approvalStatus||'PENDING')==='PENDING'&&r.authUid&&r.privacyAccepted?0:1;
+- const list=riders.slice().sort((a,b)=>rank(a)-rank(b));
+- const LBL={APPROVED:'Approve',PENDING:'Set pending',BLOCKED:'Block',REJECTED:'Reject'};
+- $('#rdlist').innerHTML=list.map(r=>{const st=r.approvalStatus||'PENDING';return `<div class="card"><div class="head"><span class="tn">${r.riderCode?'#'+esc(r.riderCode)+' · ':''}${esc(r.name)}</span><span class="stat ${r.active===false?'':'Delivered'}">${r.active===false?'Inactive':'Active'}</span></div>
+-  <small style="color:#6B7A94">${esc(r.phone)}${r.authUid?' · App login · '+esc(st)+(r.isOnline?' · ONLINE':' · offline'):' · no app login'}${r.zone?' · '+esc(r.zone):''}</small>
+-  <div class="acts" style="margin-top:10px">${r.privacyAccepted?`<button data-rv="${esc(r.id)}">Review details</button>`:''}${r.authUid?['APPROVED','PENDING','BLOCKED','REJECTED'].filter(x=>x!==st).map(x=>`<button data-ra="${esc(r.id)}|${x}">${LBL[x]}</button>`).join(''):''}<button data-rt="${esc(r.id)}">${r.active===false?'Activate':'Deactivate'}</button><button data-rd="${esc(r.id)}">Delete</button></div>
++ const rank=r=>riderState(r).st==='PENDING'&&r.authUid&&r.privacyAccepted?0:1;
++ const list=riders.filter(r=>showArch||r.archived!==true).sort((a,b)=>rank(a)-rank(b));
++ if(!list.length){$('#rdlist').innerHTML='<p class="msg">No active riders. Tick "Show archived riders" to see archived ones.</p>';return}
++ $('#rdlist').innerHTML=list.map(r=>{const s=riderState(r);return `<div class="card"><div class="head"><span class="tn">${r.riderCode?'#'+esc(r.riderCode)+' · ':''}${esc(r.name)}</span><span class="stat ${s.paused||s.archived?'':'Delivered'}">${s.archived?'Archived':s.paused?'Inactive':'Active'}</span></div>
++  <small style="color:#6B7A94">${esc(r.phone)}${s.login?' · App login · '+esc(s.st)+(r.isOnline?' · ONLINE':' · offline'):' · no app login'}${r.zone?' · '+esc(r.zone):''}${s.archived?' · ARCHIVED':''}</small>
++  <div class="acts" style="margin-top:10px">${riderButtons(r,s)}</div>
++  <div id="rrj-${esc(r.id)}" hidden style="margin-top:10px"><div style="display:grid;gap:6px"><label style="font-size:12px;color:#6B7A94" for="rrjt-${esc(r.id)}">Rejection reason (required, at least 5 characters, saved with the decision)</label><textarea id="rrjt-${esc(r.id)}" rows="3" maxlength="240" placeholder="e.g. National ID photo is blurry"></textarea><div class="acts"><button data-rrjok="${esc(r.id)}">Confirm reject</button><button data-rrjcancel="${esc(r.id)}">Cancel</button></div></div></div>
+   <div id="rvd-${esc(r.id)}" hidden style="margin-top:10px"></div></div>`}).join('')}
++function riderMsg(a,res){
++ if(res&&res.changed===false)return 'No change: the rider was already in that state.';
++ const live=res&&res.activeDelivery?' WARNING: the rider still has an active delivery ('+String(res.activeDelivery.status).replace(/_/g,' ')+'). It was NOT cancelled: reassign it.':'';
++ if(a==='block')return 'Rider blocked and forced offline.'+live;
++ if(a==='unblock')return res.requiresKycReview?'Rider unblocked but NOT active: KYC is not approved, so the rider is back in review ('+String(res.status).replace(/_/g,' ')+').':'Rider unblocked.'+(res.active===false?' Still inactive: press Activate.':'');
++ if(a==='deactivate')return 'Rider deactivated (paused).'+live;
++ if(a==='activate')return 'Rider activated. The rider goes online from the Rider App.';
++ if(a==='reopen_review')return 'Rider set to pending. KYC must be approved again before working.'+live;
++ if(a==='archive')return 'Rider archived. Records, KYC papers and history are kept. Remove the login in Firebase Authentication if the rider must not sign in.';
++ if(a==='restore')return 'Rider restored. Still blocked and inactive until you unblock and activate.';
++ return 'Rider updated.'}
++// One request per rider at a time; buttons of that card are disabled while it runs; the list refreshes only on success.
++async function riderCall(id,btn,fn,okMsg){
++ if(riderBusy.has(id)){toast('Please wait for the current request to finish.');return}
++ riderBusy.add(id);
++ const card=btn.closest('.card'),btns=card?[...card.querySelectorAll('button')]:[btn],label=btn.textContent;
++ btns.forEach(x=>x.disabled=true);btn.textContent='Working…';
++ try{const res=await fn();toast(okMsg(res));await loadRiders()}
++ catch(err){toast((err&&err.message)||'Could not update rider.');btns.forEach(x=>x.disabled=false);btn.textContent=label}
++ finally{riderBusy.delete(id)}}
+ async function reviewRider(id,box){
+  if(!box.hidden){box.hidden=true;return}
+  const r=riders.find(x=>x.id===id);if(!r)return;
+  box.hidden=false;box.innerHTML='<p class="msg">Loading papers…</p>';
+- let docs={};
+- try{const s=await db.collection('riders/'+id+'/docs').get();s.docs.forEach(d=>docs[d.id]=d.data().data)}catch(_){}
++ let docs={},readFailed=false;
++ try{const s=await db.collection('riders/'+id+'/docs').get();s.docs.forEach(d=>docs[d.id]=d.data().data)}catch(_){readFailed=true}
+  const img=(src,l)=>typeof src==='string'&&src.startsWith('data:image/')?`<figure style="margin:0"><img src="${esc(src)}" alt="${esc(l)}" class="rvImg" style="width:100%;max-width:150px;border-radius:8px;border:1px solid #dde3ec;cursor:zoom-in"><figcaption style="font-size:11px;color:#6B7A94">${esc(l)}</figcaption></figure>`:`<small style="color:#a52f2b">${esc(l)}: missing</small>`;
+  const rows=Object.keys(RLAB).filter(k=>r[k]).map(k=>`<div style="display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:3px 0;border-bottom:1px solid #f0f2f6"><span style="color:#6B7A94">${RLAB[k]}</span><b style="text-align:right;overflow-wrap:anywhere">${esc(r[k])}</b></div>`).join('');
+- box.innerHTML=`<div style="display:grid;gap:10px">${rows}<div style="display:flex;flex-wrap:wrap;gap:10px">${img(r.photo,'Profile photo')}${Object.keys(RDOC).map(k=>img(docs[k],RDOC[k])).join('')}</div></div>`;
++ const cv=r.verification&&typeof r.verification==='object'?r.verification:null,hasStored=!!(cv&&Array.isArray(cv.documents)&&cv.documents.length),missing=[];
++ if(!r.photo)missing.push('Profile photo');if(!docs.nidFront)missing.push('Document front');
++ const note=(c,t)=>`<p class="msg" style="margin:0;color:${c}">${t}</p>`;
++ let notice='';
++ if(readFailed)notice=note('#a52f2b','Could not load the KYC papers. Do not approve until they load: the server refuses approval without them.');
++ else if(!hasStored)notice=missing.length?note('#a52f2b','KYC evidence incomplete, missing: '+esc(missing.join(', '))+'. The server will refuse approval until these exist.'):note('#1f7a3d','KYC evidence present (profile photo and document front). The server re-checks this when you approve.');
++ const stored=hasStored?note('#6B7A94','KYC submitted through private storage: '+cv.documents.map(d=>esc(d.type||'document')).join(', ')+'. Previews are not shown here: private files are never exposed through public links.'):'';
++ const vline=cv?note('#6B7A94','Verification: <b>'+esc(cv.status||'unknown')+'</b>'+(cv.rejectionReason?' · Reason: '+esc(cv.rejectionReason):'')):'';
++ box.innerHTML=`<div style="display:grid;gap:10px">${vline}${notice}${stored}${rows}<div style="display:flex;flex-wrap:wrap;gap:10px">${img(r.photo,'Profile photo')}${Object.keys(RDOC).map(k=>img(docs[k],RDOC[k])).join('')}</div></div>`;
+  box.querySelectorAll('.rvImg').forEach(i=>i.onclick=()=>{i.style.maxWidth=i.style.maxWidth==='100%'?'150px':'100%'})}
+-async function approveRider(id){
+- const ref=db.doc('riders/'+id),cref=db.doc('config/riderCounter');
+- await db.runTransaction(async tx=>{
+-  const [r,c]=await Promise.all([tx.get(ref),tx.get(cref)]);
+-  const upd={approvalStatus:'APPROVED',approvedAt:TS};
+-  if(!(r.data()||{}).riderCode){const n=c.exists&&c.data().next?c.data().next:10001;upd.riderCode=String(n);tx.set(cref,{next:n+1})}
+-  tx.update(ref,upd)})}
++// Approval = the server's KYC review. It checks the KYC evidence and allocates riderCode from config/riderCounter (10001, 10002, ...)
++// exactly as the old client transaction did. The client no longer touches riders/ or config/riderCounter.
++function approveRider(id){return CholvoAdminApi.reviewRiderKyc(id,'approve')}
+ $('#rf').onsubmit=async e=>{e.preventDefault();
+  const name=$('#rn').value.trim(),phone=$('#rp').value.trim();
+  if(!name){toast('Enter rider name.');return}
+@@ -528,21 +582,23 @@ $('#rf').onsubmit=async e=>{e.preventDefault();
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok){const m={exists:'This mobile number already has a Rider App login.',weak_password:'Password is too weak.',not_admin:'Please log in again.',no_secret_live:'Server key is not set up (FIREBASE_SA_LIVE).',no_secret_test:'Server key is not set up (FIREBASE_SA_TEST).'};toast(m[j.code]||'Could not create the rider login ('+(j.code||r.status)+').');b.disabled=false;return}
+    e.target.reset();toast('Rider added with app login');loadRiders();b.disabled=false;return}
++  // RETAINED direct write (Phase 12 scope): a rider WITHOUT app login has no API yet. See CHOLVO-phase12-rider-admin-report.md.
+   await db.collection('riders').add({name,phone,active:true,createdAt:TS});e.target.reset();toast('Rider added');loadRiders()}
+  catch(err){toast('Could not add rider.')}b.disabled=false};
++$('#rshowArch').onchange=drawRiders;
+ $('#rdlist').onclick=async e=>{
+- const t=e.target.closest('button[data-rt]'),d=e.target.closest('button[data-rd]'),ra=e.target.closest('button[data-ra]'),rv=e.target.closest('button[data-rv]');
++ const q=sel=>e.target.closest(sel),rv=q('button[data-rv]'),rst=q('button[data-rst]'),rap=q('button[data-rap]'),rrj=q('button[data-rrj]'),ok=q('button[data-rrjok]'),cn=q('button[data-rrjcancel]');
+  if(rv){reviewRider(rv.dataset.rv,$('#rvd-'+rv.dataset.rv));return}
+- if(ra){const [id,st]=ra.dataset.ra.split('|');ra.disabled=true;
+-  try{if(st==='APPROVED')await approveRider(id);else await db.doc('riders/'+id).update({approvalStatus:st});toast('Rider '+st.toLowerCase());loadRiders()}
+-  catch(err){ra.disabled=false;toast('Could not update rider.')}return}
+- if(t){const r=riders.find(x=>x.id===t.dataset.rt);t.disabled=true;
+-  try{await db.doc('riders/'+r.id).update({active:r.active===false});toast('Rider updated');loadRiders()}
+-  catch(err){t.disabled=false;toast('Could not update rider.')}}
+- if(d){if(!confirm('Delete this rider? Past orders keep their saved rider name and phone. The rider\'s login (if any) must be removed in Firebase Authentication.'))return;d.disabled=true;
+-  try{await Promise.all(Object.keys(RDOC).map(k=>db.doc('riders/'+d.dataset.rd+'/docs/'+k).delete().catch(()=>{})));
+-   await db.doc('riders/'+d.dataset.rd).delete();toast('Rider deleted');loadRiders()}
+-  catch(err){d.disabled=false;toast('Could not delete rider.')}}};
++ if(rrj){const box=$('#rrj-'+rrj.dataset.rrj);box.hidden=!box.hidden;if(!box.hidden)box.querySelector('textarea').focus();return}
++ if(cn){$('#rrj-'+cn.dataset.rrjcancel).hidden=true;return}
++ if(rap){const id=rap.dataset.rap;riderCall(id,rap,()=>approveRider(id),()=>'Rider approved. The server checked the KYC evidence and assigned the rider code.');return}
++ if(ok){const id=ok.dataset.rrjok,ta=$('#rrjt-'+id),reason=ta.value.trim();
++  if(!riderReasonOk(reason)){toast('Enter a specific reason (at least 5 characters).');ta.focus();return}
++  riderCall(id,ok,()=>CholvoAdminApi.reviewRiderKyc(id,'reject',reason),()=>'Rider rejected. The reason was saved.');return}
++ if(rst){const[id,a]=rst.dataset.rst.split('|');
++  const ask={block:'Block this rider? They are forced offline and cannot receive deliveries.',reopen_review:'Set this rider back to pending? They cannot work until KYC is approved again.',archive:'Archive this rider? The rider is hidden and blocked; records, KYC papers and delivery history are kept (nothing is deleted). The rider\'s login, if any, must be removed in Firebase Authentication.'}[a];
++  if(ask&&!confirm(ask))return;
++  riderCall(id,rst,()=>CholvoAdminApi.setRiderState(id,a),res=>riderMsg(a,res))}};
+ 
+ // ===== Rider cash (admin) =====
+ $('#rcF').onsubmit=async e=>{e.preventDefault();const v=Number($('#rcFee').value),b=e.target.querySelector('button');

@@ -1,0 +1,21 @@
+{
+  "name": "cholvo-central-backend-phase11",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-source.mjs",
+    "static-check": "node scripts/static-check.mjs",
+    "test:emulator": "npm --prefix rules-tests run test:emulator",
+    "test:emulator:phase11": "npm --prefix rules-tests run test:emulator:phase11",
+    "preflight:emulator": "npm --prefix rules-tests run preflight",
+    "verify:lockfiles": "node scripts/verify-lockfiles.mjs",
+    "build": "npm run check && npm run static-check"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "jose": "^6.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,6 @@
+
+> static-check
+> bash scripts/static-check.sh
+
+JSON files: OK
+JavaScript syntax: OK

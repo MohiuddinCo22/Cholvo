@@ -1,0 +1,32 @@
+/* Cholvo update popup. Uses the app's own --navy / --orange colours (with safe fallbacks). All classes start with cvUpd. */
+.cvUpd{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));background:rgba(6,20,40,.58);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:cvUpdFade .2s both}
+.cvUpdMand{background:linear-gradient(160deg,var(--navy2,#1B2E4B),var(--navy,#0B192C) 65%,#031530)}
+.cvUpdCard{width:100%;max-width:380px;max-height:100%;overflow:auto;background:#fff;color:var(--ink,#17243a);border-radius:26px;box-shadow:0 24px 60px rgba(3,15,35,.45);animation:cvUpdUp .32s cubic-bezier(.2,.9,.3,1) both;text-align:center}
+.cvUpdMand .cvUpdCard{box-shadow:0 0 0 1.5px rgba(255,255,255,.30),0 24px 60px rgba(0,0,0,.55)}
+.cvUpdHead{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 20px 26px;color:#fff;background:linear-gradient(150deg,var(--navy2,#1B2E4B),var(--navy,#0B192C))}
+.cvUpdHead::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:16px;background:#fff;border-radius:20px 20px 0 0}
+.cvUpdLogo{display:grid;place-items:center;width:68px;height:68px;border-radius:20px;background:#fff;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.cvUpdLogo img{width:100%;height:100%;object-fit:contain;border-radius:14px}
+.cvUpdHead small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.cvUpdBadge{display:inline-block;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:800;background:var(--orange,#ff7900);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.cvUpdMand .cvUpdBadge{background:#d94b43}
+.cvUpdBody{display:flex;flex-direction:column;gap:12px;padding:6px 20px 22px}
+.cvUpdBody h2{margin:0;font-size:20px;line-height:1.3;font-weight:800;color:var(--navy,#0B192C)}
+.cvUpdLead{margin:0;font-size:14px;line-height:1.55;color:var(--muted,#64748B)}
+.cvUpdVer{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(11,25,44,.05)}
+.cvUpdVer span{display:flex;flex-direction:column;align-items:center;min-width:84px}
+.cvUpdVer small{font-size:11px;color:var(--muted,#64748B);font-weight:600}
+.cvUpdVer b{font-size:17px;font-weight:800;color:var(--navy,#0B192C);font-variant-numeric:tabular-nums}
+.cvUpdVer .new b{color:var(--orange,#ff7900)}
+.cvUpdVer i{font-style:normal;color:var(--muted,#64748B);font-size:18px}
+.cvUpdNotes{text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line,#E2E8F0);background:#fff}
+.cvUpdNotes h3{margin:0 0 6px;font-size:13px;font-weight:800;color:var(--navy,#0B192C)}
+.cvUpdNotes ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#45546a;max-height:28dvh;overflow:auto}
+.cvUpdHow{margin:0;font-size:12px;line-height:1.5;color:var(--muted,#64748B)}
+.cvUpdBtn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 18px;border-radius:999px;font-weight:800;font-size:16px;text-decoration:none;color:#fff;background:linear-gradient(90deg,var(--orange,#ff7900),var(--orange2,#ff9d18));box-shadow:0 8px 22px rgba(249,87,0,.32);transition:transform .15s}
+.cvUpdBtn:active{transform:scale(.98)}
+.cvUpdLater{min-height:46px;border-radius:999px;font-weight:700;font-size:14px;color:var(--navy,#0B192C);background:rgba(11,25,44,.06)}
+.cvUpdLater:active{background:rgba(11,25,44,.12)}
+@keyframes cvUpdFade{from{opacity:0}to{opacity:1}}
+@keyframes cvUpdUp{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.cvUpd,.cvUpdCard{animation:none}}

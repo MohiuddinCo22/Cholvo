@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHOLVO Delivery | Parcel Delivery, Booking &amp; Tracking in Chattogram</title>
+<meta name="description" content="CHOLVO is a courier and parcel delivery service in Chattogram. Get an instant delivery cost estimate, track your parcel and book through the CHOLVO Merchant app.">
+<meta name="theme-color" content="#0B2A5B">
+<link rel="canonical" href="https://cholvo.com/">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website"><meta property="og:site_name" content="CHOLVO Delivery">
+<meta property="og:title" content="CHOLVO Delivery | Your Parcel. Our Priority.">
+<meta property="og:description" content="Book a delivery, track your parcel and know your cost upfront. Courier service in Chattogram.">
+<meta property="og:url" content="https://cholvo.com/"><meta property="og:image" content="https://cholvo.com/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://cholvo.com/og-image.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","name":"CHOLVO Delivery","description":"Courier and parcel delivery service in Chattogram, Bangladesh.","url":"https://cholvo.com/","telephone":"+8801615546040","logo":"https://cholvo.com/logo.jpg","address":{"@type":"PostalAddress","streetAddress":"CDA Market, Kazir Dewri Circle","addressLocality":"Chattogram","addressCountry":"BD"},"areaServed":"Bangladesh","sameAs":["https://facebook.com/cholvobd"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cholvo.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+ <div class="wrap bar">
+  <a href="#home" aria-label="CHOLVO home"><img src="logo.jpg" width="48" height="48" alt="CHOLVO, everything moves with Cholvo"></a>
+  <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+  <nav class="menu" id="menu" aria-label="Main">
+   <a class="l" href="#services">Services</a><a class="l" href="#how-it-works">How it works</a><a class="l" href="#pricing">Pricing</a><a class="l" href="#coverage">Coverage</a><a class="l" href="#track">Track parcel</a><a class="l" href="#apps">Apps</a><a class="l" href="#contact">Contact</a>
+   <div class="two"><a class="btn b-nv" href="/merchant-download/">Merchant login</a></div>
+  </nav>
+  <a class="btn b-or hbook" href="/merchant-download/">Book delivery</a>
+ </div>
+</header>
+
+<main id="main">
+<section class="hero3d" id="home" aria-label="CHOLVO delivery journey">
+ <div class="h3-pin">
+  <div class="h3-sky"></div>
+  <div class="h3-city" aria-hidden="true"></div>
+  <div class="h3-world" id="h3World" aria-hidden="true"><div class="h3-cam" id="h3Cam"></div></div>
+  <canvas id="h3Canvas" class="h3-canvas" aria-hidden="true"></canvas>
+  <div class="h3-pins" aria-hidden="true">
+   <div class="bb hub"><div class="bbi"><span class="dot"></span><b>CHOLVO Hub</b><small>Chattogram</small></div></div>
+   <div class="bb van"><div class="bbi"><span class="live"></span><b>CHV-DEMO</b><small>On the way</small></div></div>
+   <div class="bb end"><div class="bbi"><span class="ok">&#10003;</span><b>Delivered</b><small>Parcel received</small></div></div>
+  </div>
+  <div class="h3-copy">
+   <div class="wrap"><div class="h3-text">
+    <span class="chip">Courier &amp; parcel delivery from Chattogram</span>
+    <h1>Your Parcel. <span>Our Priority.</span></h1>
+    <p class="lead">Fast, secure and reliable parcel delivery for businesses and individuals. Book your delivery, track your parcel and know your cost before you send.</p>
+    <p class="bn" lang="bn">গুরুত্বপূর্ণ ডকুমেন্ট থেকে প্রতিদিনের পার্সেল—চট্টগ্রামজুড়ে নিরাপদে, দ্রুত পৌঁছে দিই।</p>
+    <div class="cta"><a class="btn b-or" id="bookBtn" href="/merchant-download/">Book a Delivery</a><a class="btn b-ghost" href="#track">Track Your Parcel</a></div>
+    <form class="trackbar" id="heroTrack"><input id="ht" placeholder="Tracking number, e.g. CHV-ABC123" aria-label="Tracking number" required><button>Track</button></form>
+    <p class="trust"><span>Reliable delivery</span><span>Live status updates</span><span>Trusted service</span></p>
+   </div></div>
+  </div>
+  <div class="h3-hint" aria-hidden="true"><span>Scroll to start the delivery</span><i></i></div>
+  <div class="h3-hud" aria-hidden="true">
+   <p class="h3-cap"><b id="h3Cap">Your order reaches our hub</b><span id="h3CapBn" lang="bn">অর্ডার পেয়েছি</span></p>
+   <div class="h3-cta"><a class="btn b-or" href="/merchant-download/">Book a Delivery</a><a class="btn b-ghost" href="#track">Track a parcel</a></div>
+   <ol class="h3-steps"><li>Order Received</li><li>Picked Up</li><li>On the Way</li><li>Dropped Off</li><li>Delivered</li></ol>
+   <div class="h3-bar"><i id="h3Bar"></i></div>
+  </div>
+ </div>
+</section>
+
+
+<section class="track" id="track" aria-labelledby="th">
+ <div class="wrap"><div class="track-card">
+  <h2 id="th">Track your parcel</h2>
+  <p class="sub">Enter the tracking number you received when you booked.</p>
+  <form id="trackForm"><input id="tn" placeholder="e.g. CHV-ABC123" required aria-label="Tracking number" autocomplete="off"><button class="btn b-or" type="submit">Track parcel</button></form>
+  <div id="trackOut" aria-live="polite"></div>
+ </div></div>
+</section>
+
+<section id="services" aria-labelledby="sh">
+ <div class="wrap">
+  <div class="head"><h2 id="sh">Delivery services</h2><p class="sub">Flexible delivery for shops, restaurants and everyday customers across Chattogram.</p></div>
+  <div class="svc"><a href="/merchant-download/"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></i><b>Document delivery</b><span>Important papers, delivered safely.</span><em>Book in the app</em></a><a href="/merchant-download/"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></i><b>Parcel delivery</b><span>Small and medium parcels across the city.</span><em>Book in the app</em></a><a href="/merchant-download/"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg></i><b>Food delivery</b><span>Hot food from restaurants, picked up fast.</span><em>Book in the app</em></a></div>
+ </div>
+</section>
+
+<section class="how" id="how-it-works" aria-labelledby="hh">
+ <div class="wrap">
+  <div class="head"><h2 id="hh">How CHOLVO works</h2><p class="sub">Four clear steps to get your parcel moving.</p></div>
+  <ol class="steps">
+   <li><h3>Book in the app</h3><p>Install the CHOLVO Merchant app, sign up or log in, then book your parcel.</p></li>
+   <li><h3>Parcel pickup</h3><p>We collect the parcel from the pickup address.</p></li>
+   <li><h3>Rider assigned</h3><p>A rider takes your parcel on the way. Follow the status with your tracking number.</p></li>
+   <li><h3>Delivered</h3><p>Your parcel reaches its destination.</p></li>
+  </ol>
+  <div class="cta"><a class="btn b-or" href="/merchant-download/">Book a Delivery</a></div>
+ </div>
+</section>
+
+<section class="calc" id="pricing" aria-labelledby="ph">
+ <div class="wrap">
+  <div class="head"><h2 id="ph">Delivery charge calculator</h2><p class="sub">Choose your route, parcel and service. The charge updates as you go.</p></div>
+  <div class="pc">
+   <form class="pc-form" id="calcForm" novalidate>
+    <div class="pc-sec"><h3><b>1</b>Route</h3>
+     <div class="pc-route"><div><label for="from">Pickup district</label><select id="from"></select></div>
+      <button type="button" class="pc-swap" id="swap" aria-label="Swap pickup and delivery districts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></button>
+      <div><label for="to">Delivery district</label><select id="to"></select></div></div>
+     <span class="pc-pill" id="routeTxt"></span></div>
+    <div class="pc-sec"><h3><b>2</b>What are you sending?</h3><div class="pc-opts pc-3" role="radiogroup" aria-label="What are you sending">
+     <label class="opt"><input type="radio" name="ptype" value="regular" checked><span class="oc"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></i><span><b>Regular parcel</b><small>Everyday parcels</small></span></span></label><label class="opt"><input type="radio" name="ptype" value="document"><span class="oc"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg></i><span><b>Documents</b><small>Paper only, no products</small></span></span></label><label class="opt"><input type="radio" name="ptype" value="book"><span class="oc"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6"/></svg></i><span><b>Book</b><small>Books and printed matter</small></span></span></label></div></div>
+    <div class="pc-sec"><h3><b>3</b>Weight</h3>
+     <div class="pc-w"><div class="stp"><button type="button" id="wm" aria-label="Decrease weight by 0.5 kg">&minus;</button><input id="wt" type="number" inputmode="decimal" min="0.5" max="600" step="0.5" value="0.5" aria-label="Weight in kg"><span>kg</span><button type="button" id="wp" aria-label="Increase weight by 0.5 kg">+</button></div>
+      <div class="chips" id="chips"><button type="button" data-w="0.5">0.5 kg</button><button type="button" data-w="1">1 kg</button><button type="button" data-w="2">2 kg</button><button type="button" data-w="3">3 kg</button><button type="button" data-w="5">5 kg</button><button type="button" data-w="10">10 kg</button></div></div>
+     <p class="hint">Include the packaging. Between 0.5 kg and 600 kg.</p><p class="err" id="wErr" role="alert" hidden>Enter a weight between 0.5 kg and 600 kg.</p></div>
+    <div class="pc-sec pc-two"><div><h3><b>4</b>Service</h3><div class="pc-opts">
+     <label class="opt"><input type="radio" name="service" value="regular" checked><span class="oc"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></i><span><b>Regular</b><small>Standard delivery</small></span><em id="pReg"></em></span></label><label class="opt"><input type="radio" name="service" value="express"><span class="oc"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13h6l-1 8 8-10h-6z"/></svg></i><span><b>Express</b><small>Same day, within one district</small></span><em id="pExp"></em></span></label></div></div>
+     <div><h3><b>5</b>Delivery</h3><div class="pc-opts">
+     <label class="opt"><input type="radio" name="delivery" value="home" checked><span class="oc"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg></i><span><b>Home delivery</b><small>To the customer's door</small></span><em id="pHome"></em></span></label><label class="opt"><input type="radio" name="delivery" value="point"><span class="oc"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5l8-2v18M13 8h6v13M8 8h2M8 12h2M8 16h2"/></svg></i><span><b>Point delivery</b><small>Collect from CHOLVO hub</small></span><em id="pPoint"></em></span></label></div></div></div>
+    <div class="pc-sec"><h3><b>6</b>Cash to collect <small>(optional)</small></h3>
+     <div class="pc-cod"><span aria-hidden="true">৳</span><input id="cod" type="number" min="0" inputmode="numeric" placeholder="Amount the customer pays" aria-label="Cash on delivery amount"></div>
+     <p class="hint">See what reaches you after the delivery charge and the 1% COD charge.</p></div>
+   </form>
+   <aside class="pc-card" aria-label="Your estimate">
+    <p class="lbl">Total charge</p><p class="big" id="total" aria-live="polite">৳65</p><p class="rt" id="routeTxt2"></p>
+    <dl><div><dt>Delivery charge</dt><dd id="rDel"></dd></div><div id="rCodW" hidden><dt>COD charge (1%)</dt><dd id="rCod"></dd></div><div id="rGetW" hidden><dt>You receive</dt><dd id="rGet"></dd></div></dl>
+    <p class="save" id="save"></p>
+    <a class="btn b-or" href="/merchant-download/">Book this delivery</a>
+    <a class="btn b-ghost" href="/merchant-download/">Become a merchant</a>
+    <p class="fine">Standard rates. Partner merchants get volume discounts.</p>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<section class="cov" id="coverage" aria-labelledby="ch">
+ <div class="wrap">
+  <div class="head"><h2 id="ch">Every district, one clear rate card</h2><p class="sub">CHOLVO delivers from Chattogram to all 64 districts. Search, or tap any district on the map to see what it costs.</p></div>
+  <div class="cv">
+   <div class="cv-main">
+    <div class="cv-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="cvq" type="search" placeholder="Search a district" aria-label="Search a district" autocomplete="off"></div>
+    <div class="cv-tabs" id="cvTabs" role="tablist" aria-label="Divisions"></div>
+    <div class="cv-pick" id="cvPick" aria-hidden="true"></div>
+    <div class="cv-view" id="cvView" role="group" aria-label="Map style" hidden><button type="button" class="on" data-v="geo">Map</button><button type="button" data-v="hex">Tiles</button></div>
+    <div class="cv-map" id="cvMap"><div class="cv-tip" id="cvTip" role="presentation"></div></div>
+    <div class="cv-legend"><span><i class="hubdot"></i>CHOLVO hub</span><span><i class="routedot"></i>Delivery route</span><span class="cv-hint">Tap a district to see its rates · Boundaries © geoBoundaries, CC BY 4.0</span></div>
+    <p class="cv-empty" id="cvEmpty" hidden>No district found. Check the spelling and try again.</p>
+   </div>
+   <aside class="cv-card" id="cvCard" aria-live="polite" aria-label="Rates for the selected district"></aside>
+  </div>
+ </div>
+</section>
+
+<section id="about" aria-labelledby="ah">
+ <div class="wrap about-grid">
+  <div>
+   <h2 id="ah">More than delivery. A partner for your business.</h2>
+   <p class="sub" style="margin:10px 0 22px">Careful handling, clear pricing and helpful support for shops, restaurants and everyday customers.</p>
+   <div class="why">
+    <div><b>Reliable delivery</b><span>Careful pickup and delivery for your parcels.</span></div>
+    <div><b>Transparent pricing</b><span>Know your estimated cost upfront.</span></div>
+    <div><b>Live status</b><span>Check the latest parcel status any time.</span></div>
+    <div><b>Dedicated support</b><span>Call or WhatsApp our team.</span></div>
+   </div>
+  </div>
+  <img src="rider2.webp" width="440" height="440" loading="lazy" alt="CHOLVO delivery rider ready to deliver a parcel">
+ </div>
+</section>
+
+<section class="partner" id="partner">
+ <div class="wrap">
+  <h2>Vendor Partnership Program</h2>
+  <p class="sub">Your business’s trusted delivery partner. Save more as your monthly deliveries grow.</p>
+  <div class="slabs"><div><b>0%</b><span>0–50 deliveries</span></div><div><b>5%</b><span>51–100 deliveries</span></div><div><b>10%</b><span>101–150 deliveries</span></div></div>
+  <p class="fit">Partners with 150+ successful deliveries a month for 3 months get free brand promotion through influencers. Built for restaurants, online shops, food and product businesses.</p>
+  <a class="btn b-or" href="/merchant-download/">Become a merchant</a>
+ </div>
+</section>
+
+<section class="apps" id="apps" aria-labelledby="aph">
+ <div class="wrap">
+  <div class="head"><h2 id="aph">CHOLVO apps</h2><p class="sub">Download the Android app for your role.</p></div>
+  <div class="app-grid">
+   <div class="app"><div class="phone" aria-hidden="true"><i></i><b></b><i></i><b></b></div><div><h3>Merchant app</h3><p>For approved CHOLVO merchants.</p><a class="btn b-or" href="/merchant-download/">Download merchant app</a></div></div>
+   <div class="app"><div class="phone" aria-hidden="true"><i></i><b></b><i></i><b></b></div><div><h3>Rider app</h3><p>For CHOLVO delivery riders.</p><a class="btn b-nv" href="/rider-download/">Download rider app</a></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="rules" id="rules">
+ <div class="wrap">
+  <span class="section-kicker">FOR MERCHANTS &amp; VENDORS</span><h2>Vendor Rules &amp; Regulations</h2>
+  <p class="sub">মার্চেন্ট / ভেন্ডরদের জন্য নিয়মাবলী</p>
+  <div class="rules-grid" id="rulesBody">
+   <div class="rule">
+    <h4>১. Vendor Registration (রেজিস্ট্রেশন)</h4>
+    <ul>
+     <li>প্রত্যেক Vendor-কে Cholvo Courier-এ অ্যাকাউন্ট খুলতে হবে।</li>
+     <li>সঠিক নাম, মোবাইল নম্বর ও ব্যবসার ঠিকানা প্রদান করতে হবে।</li>
+     <li>প্রয়োজনে NID অথবা ব্যবসায়িক পরিচয়পত্র দিতে হবে।</li>
+     <li>ভুল বা ভুয়া তথ্য দিয়ে অ্যাকাউন্ট খোলা যাবে না।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>২. Parcel Booking (পার্সেল বুকিং)</h4>
+    <ul>
+     <li>প্রতিটি পার্সেলের সঠিক নাম, ফোন নম্বর ও সম্পূর্ণ ঠিকানা দিতে হবে।</li>
+     <li>পণ্যের নাম, পরিমাণ এবং COD মূল্য সঠিকভাবে উল্লেখ করতে হবে।</li>
+     <li>ভুল ঠিকানা বা ভুল ফোন নম্বরের কারণে সমস্যা হলে Vendor-কে সহযোগিতা করতে হবে।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>৩. Packaging Policy (প্যাকেজিং)</h4>
+    <ul>
+     <li>প্রতিটি পণ্য ভালোভাবে প্যাকেজিং করে দিতে হবে।</li>
+     <li>ভঙ্গুর পণ্যের ক্ষেত্রে বিশেষ সতর্কতা অবলম্বন করতে হবে।</li>
+     <li>নিষিদ্ধ বা আইনবিরোধী কোনো পণ্য পাঠানো যাবে না।</li>
+     <li>পণ্যের প্রকৃত ধরন গোপন করে বুকিং করা যাবে না।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>৪. Delivery Charge (ডেলিভারি চার্জ)</h4>
+    <ul>
+     <li>Cholvo Courier-এর নির্ধারিত ডেলিভারি চার্জ Vendor-কে প্রদান করতে হবে।</li>
+     <li>ডেলিভারি চার্জের পরিবর্তন হলে কর্তৃপক্ষের সিদ্ধান্ত কার্যকর হবে।</li>
+     <li>Vendor-কে বুকিংয়ের আগে চার্জ সম্পর্কে অবগত থাকতে হবে।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>৫. COD Payment (ক্যাশ অন ডেলিভারি)</h4>
+    <ul>
+     <li>কাস্টমারের কাছ থেকে নির্ধারিত COD মূল্য সংগ্রহ করা হবে।</li>
+     <li>ডেলিভারির পর তাৎক্ষণিকভাবে Vendor-কে টাকা প্রদান করা হবে।</li>
+     <li>COD থেকে শুধুমাত্র ডেলিভারি চার্জ সমন্বয় করা হবে। অন্য কোনো চার্জ সমন্বয় করা হবে না।</li>
+     <li>প্রতিটি লেনদেনের হিসাব সংরক্ষণ করা হবে।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>৬. Return & Exchange Policy</h4>
+    <ul>
+     <li>কাস্টমার পণ্য গ্রহণ না করলে পার্সেল Return হতে পারে।</li>
+     <li>শুধুমাত্র Return হলে Return Charge প্রযোজ্য হবে এবং Return Charge হিসেবে Vendor-কে ডেলিভারি চার্জ প্রদান করতে হবে।</li>
+     <li>পণ্য ফেরত আসার পর Vendor-কে গ্রহণ করতে হবে।</li>
+     <li>ভুল বা অসম্পূর্ণ পণ্যের অভিযোগ Vendor-কে সমাধান করতে হবে।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>৭. Cancellation Policy</h4>
+    <ul>
+     <li>পার্সেল সংগ্রহের আগে বুকিং বাতিল করা যাবে।</li>
+     <li>পার্সেল সংগ্রহের পর বাতিলের ক্ষেত্রে প্রযোজ্য চার্জ দিতে হবে।</li>
+     <li>ডেলিভারি চলাকালীন ক্যানসেল করতে হলে অফিসকে জানাতে হবে।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>৮. Prohibited Activities (নিষিদ্ধ কার্যক্রম)</h4>
+    <ul>
+     <li>অবৈধ বা নিষিদ্ধ পণ্য পাঠানো যাবে না।</li>
+     <li>মিথ্যা COD মূল্য উল্লেখ করা যাবে না।</li>
+     <li>কুরিয়ার কর্মীদের সঙ্গে অসদাচরণ করা যাবে না।</li>
+     <li>প্রতারণামূলক বা ভুয়া অর্ডার দেওয়া যাবে না।</li>
+     <li>কোম্পানির সুনাম ক্ষুণ্ণ হয় এমন কার্যক্রম করা যাবে না।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>৯. Company Responsibility</h4>
+    <ul>
+     <li>Cholvo Courier যথাসম্ভব নিরাপদ ও সময়মতো পার্সেল পৌঁছে দেওয়ার চেষ্টা করবে।</li>
+     <li>পার্সেলের প্রতিটি ধাপের আপডেট Vendor-কে প্রদান করা হবে।</li>
+     <li>সমস্যা বা অভিযোগের ক্ষেত্রে কাস্টমার সার্ভিসের মাধ্যমে সহযোগিতা করা হবে।</li>
+    </ul>
+   </div>
+   <div class="rule">
+    <h4>১০. Discount & Promotion (ডিসকাউন্ট ও প্রমোশন)</h4>
+    <ul>
+     <li>৫১–১০০টি ডেলিভারি সম্পন্ন হলে ৫% ডিসকাউন্ট প্রযোজ্য হবে।</li>
+     <li>১০১–১৫০টি ডেলিভারি সম্পন্ন হলে ১০% ডিসকাউন্ট প্রযোজ্য হবে।</li>
+     <li>গত ৩ মাসে ১৫০+ ডেলিভারি সফলভাবে সম্পন্ন করলে Vendor ফ্রি প্রমোশন সুবিধা পাবেন।</li>
+    </ul>
+   </div>
+   <div class="rule rule-final">
+    <h4>১১. Final Agreement</h4>
+    <p>Cholvo Courier-এর মাধ্যমে পার্সেল বুকিং করার অর্থ হলো Vendor উপরোক্ত নিয়মাবলী মেনে চলতে সম্মত হয়েছেন।</p>
+   </div>
+  </div>
+  <p class="rules-foot"><b>CHOLVO COURIER</b><br>Your Parcel, Our Responsibility.</p>
+ </div>
+</section>
+
+<section class="contact" id="contact" aria-labelledby="coh">
+ <div class="wrap">
+  <div class="head"><h2 id="coh">Let’s get moving</h2><p class="sub">Questions about a delivery? Talk to our team.</p></div>
+  <div class="cbtns"><a class="btn b-nv" href="tel:+8801615546040">Call +8801615-546040</a><a class="btn b-or" href="https://wa.me/8801615546040" target="_blank" rel="noopener">WhatsApp 01615-546040</a><a class="btn b-nv" href="https://wa.me/8801622959521" target="_blank" rel="noopener">WhatsApp 01622-959521</a><a class="btn b-fb" href="https://facebook.com/cholvobd" target="_blank" rel="noopener">Facebook @cholvobd</a></div>
+ </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+ <div class="fgrid">
+  <div><img src="logo.jpg" width="54" height="54" alt="CHOLVO" loading="lazy"><p>Delivering across Bangladesh since 2026.</p><div class="socs"><a class="soc" href="https://facebook.com/cholvobd" target="_blank" rel="noopener" aria-label="CHOLVO on Facebook"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v8h4v-8h3l1-4h-4V8z" fill="currentColor"/></svg></a><a class="soc" href="https://instagram.com/cholvobd" target="_blank" rel="noopener" aria-label="CHOLVO on Instagram"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg></a><a class="soc" href="https://www.linkedin.com/company/cholvo" target="_blank" rel="noopener" aria-label="CHOLVO on LinkedIn"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4v11H4zM6 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM10 9h4v1.6c.6-1.1 2-1.8 3.4-1.8C20 8.8 21 10.5 21 13v7h-4v-6c0-1.4-.5-2.2-1.7-2.2S14 12.7 14 14v6h-4z" fill="currentColor"/></svg></a></div></div>
+  <div><h4>Services</h4><a href="/merchant-download/">Book delivery</a><a href="#track">Track parcel</a><a href="#pricing">Pricing</a><a href="#coverage">Coverage</a></div>
+  <div><h4>Business</h4><a href="/merchant-download/">Merchant sign-in</a><a href="/merchant-download/">Merchant sign-up</a><a href="/admin.html">Moderator</a><a href="#partner">Business</a></div>
+  <div><h4>Company</h4><a href="#about">About</a><a href="#contact">Contact</a><a href="#rules">Terms and conditions</a><a href="/privacy.html">Privacy policy</a></div>
+  <div><h4>Office</h4><address>CDA Market, Kazir Dewri Circle,<br>Chattogram<br><a href="tel:+8801615546040">Hotline +8801615-546040</a></address></div>
+ </div>
+ <p class="legal">&copy; 2026 CHOLVO. All rights reserved.</p>
+</div></footer>
+<a class="help" href="https://wa.me/8801615546040" target="_blank" rel="noopener">Help</a>
+
+<script src="env.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+// old merchant sign-up links now lead to the app download page
+if(location.hash==='#merchant-registration'||/[?&]register=merchant\b/.test(location.search))location.replace('/merchant-download/');
+const menu=$('#menu'),burger=$('#burger');
+burger.onclick=()=>{const o=menu.classList.toggle('open');burger.setAttribute('aria-expanded',o)};
+menu.addEventListener('click',e=>{if(e.target.closest('a'))menu.classList.remove('open')});
+// parcel tracking (public, read-only)
+const LIVE=CFG.apiKey!=='YOUR_API_KEY';let db;
+if(LIVE){firebase.initializeApp(CFG);db=firebase.firestore()}
+const STEPS=['Order Received','Picked Up','On the Way','Dropped Off','Delivered'];
+function renderTrack(tn,status,times={}){
+ const out=$('#trackOut'),E=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ if(status==='Cancelled'){out.innerHTML=`<div class="tcard"><span class="stat" style="background:#FDE3E1;color:#B3261E">Cancelled</span><p class="tn">${E(tn)}</p><p>This delivery has been cancelled.${times.Cancelled?` <small>${E(times.Cancelled)}</small>`:''} If you have any questions, please contact CHOLVO support.</p></div>`;return}
+ const i=STEPS.indexOf(status);
+ out.innerHTML=`<div class="tcard"><span class="stat">${E(status)}</span><p class="tn">Tracking number: ${E(tn)}</p><ol class="stepper">${STEPS.map((s,k)=>`<li class="${k<=i?'ok':''} ${k===i?'now':''}"${k===i?' aria-current="step"':''}>${s}${times[s]?`<small>${E(times[s])}</small>`:''}</li>`).join('')}</ol></div>`}
+
+$('#heroTrack').onsubmit=e=>{e.preventDefault();$('#tn').value=$('#ht').value;location.hash='#track';$('#trackForm').requestSubmit()};
+$('#trackForm').onsubmit=async e=>{e.preventDefault();const t=$('#tn').value.trim().toUpperCase(),o=$('#trackOut');
+ if(t==='CHV-DEMO'){renderTrack(t,'On the Way');return}
+ if(!LIVE){o.textContent='Live tracking works once Firebase is connected. Type CHV-DEMO to preview.';return}
+ try{const r=await db.doc('tracking/'+t).get();r.exists?renderTrack(t,r.data().status,r.data().status==='Cancelled'?(r.data().times||{}):{}):o.textContent='No parcel found with this tracking number.'}catch(err){o.textContent='Could not load tracking. Try again.'}};
+</script>
+<script src="journey3d.js" defer></script><script src="animations.js" defer></script><script src="calculator.js" defer></script><script src="coverage-geo.js" defer></script><script src="coverage.js" defer></script>
+</body>
+</html>
