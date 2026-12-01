@@ -1,0 +1,45 @@
+name: CHOLVO dependency remediation preview
+
+on:
+  push:
+    branches:
+      - migration/full-cholvo-2.0
+    paths:
+      - .github/workflows/dependency-remediation-preview.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: migration/full-cholvo-2.0
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preview safe in-range audit fixes without changing source
+        shell: bash
+        run: |
+          set +e
+          mkdir -p remediation-preview
+          for project in customer-app merchant-app rider-app backend; do
+            echo "Previewing ${project}"
+            npm --prefix "${project}" audit fix --dry-run --json > "remediation-preview/${project}-audit-fix-dry-run.json" 2> "remediation-preview/${project}-audit-fix-dry-run.stderr"
+            echo $? > "remediation-preview/${project}-exit-code.txt"
+            npm --prefix "${project}" outdated --json > "remediation-preview/${project}-outdated.json" 2> "remediation-preview/${project}-outdated.stderr"
+            echo $? > "remediation-preview/${project}-outdated-exit-code.txt"
+          done
+      - name: Upload remediation preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: cholvo-dependency-remediation-preview
+          path: remediation-preview/
+          if-no-files-found: error
+          retention-days: 14
