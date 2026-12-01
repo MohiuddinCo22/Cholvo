@@ -1,0 +1,40 @@
+name: Flutter Foundation Checks
+
+on:
+  push:
+    branches: [flutter/foundation]
+    paths:
+      - 'flutter-apps/**'
+      - '.github/workflows/flutter-foundation.yml'
+  pull_request:
+    branches: [flutter/foundation]
+    paths:
+      - 'flutter-apps/**'
+      - '.github/workflows/flutter-foundation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer, rider, merchant]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        working-directory: flutter-apps/${{ matrix.app }}
+        run: flutter pub get
+      - name: Analyze
+        working-directory: flutter-apps/${{ matrix.app }}
+        run: flutter analyze --fatal-infos
+      - name: Test
+        working-directory: flutter-apps/${{ matrix.app }}
+        run: flutter test
