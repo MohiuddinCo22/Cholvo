@@ -1,0 +1,57 @@
+name: CHOLVO dependency lockfile bootstrap
+
+on:
+  push:
+    branches:
+      - migration/full-cholvo-2.0
+    paths:
+      - .github/workflows/dependency-lockfiles.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cholvo-lockfiles-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-lockfiles:
+    if: github.ref == 'refs/heads/migration/full-cholvo-2.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: migration/full-cholvo-2.0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate reproducible npm lockfiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          for project in backend customer-app merchant-app rider-app; do
+            echo "::group::Generating ${project}/package-lock.json"
+            npm --prefix "${project}" install --package-lock-only --ignore-scripts --no-audit --no-fund
+            test -s "${project}/package-lock.json"
+            echo "::endgroup::"
+          done
+
+      - name: Commit generated lockfiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/package-lock.json customer-app/package-lock.json merchant-app/package-lock.json rider-app/package-lock.json
+          if git diff --cached --quiet; then
+            echo "No lockfile changes to commit."
+          else
+            git commit -m "chore: add reproducible npm lockfiles"
+            git push origin HEAD:migration/full-cholvo-2.0
+          fi
