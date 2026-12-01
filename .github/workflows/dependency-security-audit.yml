@@ -1,3 +1,4 @@
+# Run npm audit against the latest regenerated pilot lockfiles.
 # Re-audit checked-in lockfiles after dependency pilot refresh.
 name: CHOLVO dependency security audit
 
