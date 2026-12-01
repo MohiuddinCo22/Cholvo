@@ -1,3 +1,4 @@
+# Validate the final lockfile state on the pilot branch.
 # Recheck builds and tests after regenerated pilot lockfiles.
 # Revalidate builds against refreshed dependency lockfiles.
 name: CHOLVO quality checks
