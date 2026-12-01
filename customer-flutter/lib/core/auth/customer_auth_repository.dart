@@ -51,10 +51,22 @@ class CustomerAuthRepository {
       throw const CustomerAccountNotFoundException();
     }
 
-    final profile = await _firestore.collection('customers').doc(user.uid).get();
-    if (!profile.exists) {
-      await _auth.signOut();
-      throw const CustomerAccountNotFoundException();
+    try {
+      final profile =
+          await _firestore.collection('customers').doc(user.uid).get();
+      if (!profile.exists) {
+        await _auth.signOut();
+        throw const CustomerAccountNotFoundException();
+      }
+    } catch (_) {
+      // Do not leave a partially authenticated customer session behind when
+      // profile verification fails (missing profile or Firestore unavailable).
+      try {
+        await _auth.signOut();
+      } catch (_) {
+        // Preserve the original profile verification error.
+      }
+      rethrow;
     }
     return credential;
   }
@@ -73,8 +85,10 @@ class CustomerAuthRepository {
       throw const FormatException('Password must contain at least 6 characters.');
     }
 
+    final normalizedPhone = normalizeBdPhone(phone);
+    final email = customerEmailForPhone(normalizedPhone);
     final credential = await _auth.createUserWithEmailAndPassword(
-      email: customerEmailForPhone(phone),
+      email: email,
       password: password,
     );
     final user = credential.user;
@@ -83,19 +97,34 @@ class CustomerAuthRepository {
     }
 
     final cleanAddress = (address ?? '').trim();
-    final addresses = cleanAddress.isEmpty
+    final addressText = cleanAddress.isEmpty
+        ? ''
+        : cleanAddress.substring(
+            0, cleanAddress.length > 230 ? 230 : cleanAddress.length);
+    final addresses = addressText.isEmpty
         ? <Map<String, dynamic>>[]
         : <Map<String, dynamic>>[
-            {'id': 'main', 'label': 'Home', 'text': cleanAddress.substring(0, cleanAddress.length > 230 ? 230 : cleanAddress.length)}
+            {'id': 'main', 'label': 'Home', 'text': addressText}
           ];
 
-    await _firestore.collection('customers').doc(user.uid).set({
-      'name': cleanName,
-      'phone': normalizeBdPhone(phone),
-      'address': addresses.isEmpty ? '' : addresses.first['text'],
-      'addresses': addresses,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+    try {
+      await _firestore.collection('customers').doc(user.uid).set({
+        'name': cleanName,
+        'phone': normalizedPhone,
+        'address': addressText,
+        'addresses': addresses,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      // Auth and Firestore are separate services. Roll back the new Auth user
+      // if profile creation fails, otherwise the phone identity is orphaned.
+      try {
+        await user.delete();
+      } catch (_) {
+        // Keep the Firestore failure as the primary error for the caller.
+      }
+      rethrow;
+    }
     return credential;
   }
 
@@ -105,7 +134,9 @@ class CustomerAuthRepository {
     final user = _auth.currentUser;
     if (user == null) throw StateError('UNAUTHENTICATED');
     final token = await user.getIdToken();
-    if (token == null || token.isEmpty) throw StateError('Unable to obtain Firebase ID token.');
+    if (token == null || token.isEmpty) {
+      throw StateError('Unable to obtain Firebase ID token.');
+    }
     return token;
   }
 }
