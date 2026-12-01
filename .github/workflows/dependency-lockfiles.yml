@@ -8,6 +8,10 @@ on:
       - security/dependency-upgrade-pilot
     paths:
       - .github/workflows/dependency-lockfiles.yml
+      - backend/package.json
+      - customer-app/package.json
+      - merchant-app/package.json
+      - rider-app/package.json
   workflow_dispatch:
 
 permissions:
