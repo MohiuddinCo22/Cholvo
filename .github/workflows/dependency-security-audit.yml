@@ -1,6 +1,3 @@
-# Re-run after the dependency lockfile bot updates checked-in lockfiles.
-# Run npm audit against the latest regenerated pilot lockfiles.
-# Re-audit checked-in lockfiles after dependency pilot refresh.
 name: CHOLVO dependency security audit
 
 on:
@@ -8,6 +5,19 @@ on:
     branches:
       - migration/full-cholvo-2.0
       - security/dependency-upgrade-pilot
+    paths:
+      - backend/package.json
+      - backend/package-lock.json
+      - customer-app/package.json
+      - customer-app/package-lock.json
+      - merchant-app/package.json
+      - merchant-app/package-lock.json
+      - rider-app/package.json
+      - rider-app/package-lock.json
+      - .github/workflows/dependency-security-audit.yml
+  pull_request:
+    branches:
+      - migration/full-cholvo-2.0
     paths:
       - backend/package.json
       - backend/package-lock.json
@@ -46,30 +56,39 @@ jobs:
             npm --prefix "${project}" audit --json > "security-audit/${project}.json" || true
           done
 
-      - name: Summarize vulnerability counts
+      - name: Summarize and enforce vulnerability threshold
         shell: bash
         run: |
           node --input-type=module <<'NODE' >> "$GITHUB_STEP_SUMMARY"
           import fs from 'node:fs';
           const projects = ['backend', 'customer-app', 'merchant-app', 'rider-app'];
           const levels = ['info', 'low', 'moderate', 'high', 'critical'];
-          console.log('| Project | Info | Low | Moderate | High | Critical |');
-          console.log('|---|---:|---:|---:|---:|---:|');
+          let failed = false;
+          console.log('| Project | Info | Low | Moderate | High | Critical | Total |');
+          console.log('|---|---:|---:|---:|---:|---:|---:|');
           for (const project of projects) {
             const file = `security-audit/${project}.json`;
-            let counts = Object.fromEntries(levels.map(level => [level, 0]));
             try {
               const report = JSON.parse(fs.readFileSync(file, 'utf8'));
-              counts = { ...counts, ...(report.metadata?.vulnerabilities || {}) };
-            } catch {
-              console.log(`| ${project} | report unavailable | | | | |`);
-              continue;
+              const counts = Object.fromEntries(levels.map(level => [level, Number(report.metadata?.vulnerabilities?.[level] || 0)]));
+              const total = Number(report.metadata?.vulnerabilities?.total ?? levels.reduce((sum, level) => sum + counts[level], 0));
+              console.log(`| ${project} | ${counts.info} | ${counts.low} | ${counts.moderate} | ${counts.high} | ${counts.critical} | ${total} |`);
+              if (total > 0 || report.error) failed = true;
+            } catch (error) {
+              console.log(`| ${project} | audit report unavailable | | | | | |`);
+              failed = true;
             }
-            console.log(`| ${project} | ${counts.info} | ${counts.low} | ${counts.moderate} | ${counts.high} | ${counts.critical} |`);
+          }
+          if (failed) {
+            console.error('Security audit failed: vulnerabilities were found or one or more audit reports could not be parsed.');
+            process.exitCode = 1;
+          } else {
+            console.log('\nAll projects passed npm audit with zero reported vulnerabilities.');
           }
           NODE
 
       - name: Upload full audit reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cholvo-npm-security-audit
