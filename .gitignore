@@ -22,3 +22,11 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
+
+# Flutter and Dart generated files
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
