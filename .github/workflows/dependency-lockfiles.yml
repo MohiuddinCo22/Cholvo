@@ -1,3 +1,4 @@
+# Regenerate pilot lockfiles after compatible Vite plugin updates.
 name: CHOLVO dependency lockfile bootstrap
 
 on:
