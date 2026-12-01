@@ -141,7 +141,7 @@ service cloud.firestore {
                'vendor', 'phone', 'pickup', 'drop', 'customerName', 'customerPhone',
                'ptype', 'cod', 'date', 'later', 'name', 'addr', 'product', 'from',
                'hasVoice', 'photoCount',
-               'address', 'items', 'restaurant', 'restaurantName'])
+               'address', 'items', 'restaurant', 'restaurantName', 'pickupLocation'])
           && validTn(tn)
           && d.tn == tn
           && d.status == 'Order Received'
@@ -155,6 +155,7 @@ service cloud.firestore {
           && okStr(d, 'product', 300) && okStr(d, 'from', 300)
           && okStr(d, 'address', 300) && okStr(d, 'items', 600)
           && okStr(d, 'restaurant', 120) && okStr(d, 'restaurantName', 120)
+          && (!('pickupLocation' in d) || (d.pickupLocation is map && d.pickupLocation.keys().hasOnly(['latitude', 'longitude']) && d.pickupLocation.keys().hasAll(['latitude', 'longitude']) && d.pickupLocation.latitude is number && d.pickupLocation.latitude >= -90 && d.pickupLocation.latitude <= 90 && d.pickupLocation.longitude is number && d.pickupLocation.longitude >= -180 && d.pickupLocation.longitude <= 180))
           && (!('cod' in d) || (d.cod is number && d.cod >= 0 && d.cod <= 10000000))
           // voice/photo orders: the files themselves go to Telegram, only these two flags are stored
           && (!('hasVoice' in d) || d.hasVoice is bool)
@@ -237,6 +238,11 @@ service cloud.firestore {
     }
 
     // Company settings (rider limits, support phone, ...): any signed-in user reads, only admin writes.
+    // Dispatch engine state is server-only; browser clients must never read or mutate it.
+    match /dispatchJobs/{deliveryId} {
+      allow read, write: if false;
+    }
+
     match /config/{doc} {
       allow read: if request.auth != null;
       allow write: if admin();
