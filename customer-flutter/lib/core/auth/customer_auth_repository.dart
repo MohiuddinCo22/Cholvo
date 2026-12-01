@@ -104,6 +104,8 @@ class CustomerAuthRepository {
   Future<String> freshIdToken() async {
     final user = _auth.currentUser;
     if (user == null) throw StateError('UNAUTHENTICATED');
-    return user.getIdToken();
+    final token = await user.getIdToken();
+    if (token == null || token.isEmpty) throw StateError('Unable to obtain Firebase ID token.');
+    return token;
   }
 }
