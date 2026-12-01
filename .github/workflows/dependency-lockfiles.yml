@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - migration/full-cholvo-2.0
+      - security/dependency-upgrade-pilot
     paths:
       - .github/workflows/dependency-lockfiles.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,14 +18,13 @@ concurrency:
 
 jobs:
   generate-lockfiles:
-    if: github.ref == 'refs/heads/migration/full-cholvo-2.0'
+    if: github.ref == 'refs/heads/migration/full-cholvo-2.0' || github.ref == 'refs/heads/security/dependency-upgrade-pilot'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout migration branch
+      - name: Checkout current branch
         uses: actions/checkout@v4
         with:
-          ref: migration/full-cholvo-2.0
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js
@@ -52,6 +53,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No lockfile changes to commit."
           else
-            git commit -m "chore: add reproducible npm lockfiles"
-            git push origin HEAD:migration/full-cholvo-2.0
+            git commit -m "chore: refresh npm lockfiles for dependency pilot"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
