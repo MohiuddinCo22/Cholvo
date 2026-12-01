@@ -1,0 +1,50 @@
+name: CHOLVO Flutter mobile checks
+
+on:
+  push:
+    branches:
+      - flutter/mobile-foundation
+    paths:
+      - 'customer-flutter/**'
+      - 'rider-flutter/**'
+      - 'merchant-flutter/**'
+      - '.github/workflows/flutter-mobile-checks.yml'
+  pull_request:
+    paths:
+      - 'customer-flutter/**'
+      - 'rider-flutter/**'
+      - 'merchant-flutter/**'
+      - '.github/workflows/flutter-mobile-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cholvo-flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [customer-flutter, rider-flutter, merchant-flutter]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Run tests
+        run: flutter test
