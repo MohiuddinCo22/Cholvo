@@ -1,9 +1,12 @@
+
 name: CHOLVO quality checks
 
 on:
   push:
     branches:
       - staging/cors-fix
+      - migration/full-cholvo-2.0
+      - main
   pull_request:
   workflow_dispatch:
 
