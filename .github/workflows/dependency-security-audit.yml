@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - migration/full-cholvo-2.0
+      - security/dependency-upgrade-pilot
     paths:
       - backend/package.json
       - backend/package-lock.json
@@ -26,8 +27,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: migration/full-cholvo-2.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
