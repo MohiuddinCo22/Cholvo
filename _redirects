@@ -1,0 +1,3 @@
+# Keep the requested short Admin URL while retaining the existing admin.html file.
+/admin /admin.html 200
+/admin/ /admin.html 200

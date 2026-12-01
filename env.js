@@ -10,6 +10,8 @@
   var STG={apiKey:'AIzaSyC2v6nsEdesLuRXg-xMRFRbUFkxq3_umkY',authDomain:'cholvo-staging.firebaseapp.com',projectId:'cholvo-staging',storageBucket:'cholvo-staging.firebasestorage.app',messagingSenderId:'155242881751',appId:'1:155242881751:web:1b459c548f22806db20692'};
   window.IS_STAGING=STAGING;
   window.CFG=STAGING?STG:PROD;
+  // Match the backend API hosts already used by the Merchant/Rider apps.
+  window.CHOLVO_API_BASE=STAGING?'https://dev-rider-management.cholvo.pages.dev':'https://cholvo.pages.dev';
   if(STAGING){
     document.title='[STAGING] '+document.title;
     window.addEventListener('DOMContentLoaded',function(){
