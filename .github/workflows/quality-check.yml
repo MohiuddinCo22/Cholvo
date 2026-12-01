@@ -1,3 +1,4 @@
+# Revalidate builds against refreshed dependency lockfiles.
 name: CHOLVO quality checks
 
 on:
