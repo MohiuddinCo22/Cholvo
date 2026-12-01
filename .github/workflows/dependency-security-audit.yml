@@ -1,0 +1,76 @@
+name: CHOLVO dependency security audit
+
+on:
+  push:
+    branches:
+      - migration/full-cholvo-2.0
+    paths:
+      - backend/package.json
+      - backend/package-lock.json
+      - customer-app/package.json
+      - customer-app/package-lock.json
+      - merchant-app/package.json
+      - merchant-app/package-lock.json
+      - rider-app/package.json
+      - rider-app/package-lock.json
+      - .github/workflows/dependency-security-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: migration/full-cholvo-2.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run npm audit for all projects
+        shell: bash
+        run: |
+          set -u
+          mkdir -p security-audit
+          for project in backend customer-app merchant-app rider-app; do
+            echo "Auditing ${project}"
+            npm --prefix "${project}" audit --json > "security-audit/${project}.json" || true
+          done
+
+      - name: Summarize vulnerability counts
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          import fs from 'node:fs';
+          const projects = ['backend', 'customer-app', 'merchant-app', 'rider-app'];
+          const levels = ['info', 'low', 'moderate', 'high', 'critical'];
+          console.log('| Project | Info | Low | Moderate | High | Critical |');
+          console.log('|---|---:|---:|---:|---:|---:|');
+          for (const project of projects) {
+            const file = `security-audit/${project}.json`;
+            let counts = Object.fromEntries(levels.map(level => [level, 0]));
+            try {
+              const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+              counts = { ...counts, ...(report.metadata?.vulnerabilities || {}) };
+            } catch {
+              console.log(`| ${project} | report unavailable | | | | |`);
+              continue;
+            }
+            console.log(`| ${project} | ${counts.info} | ${counts.low} | ${counts.moderate} | ${counts.high} | ${counts.critical} |`);
+          }
+          NODE
+
+      - name: Upload full audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: cholvo-npm-security-audit
+          path: security-audit/*.json
+          if-no-files-found: error
+          retention-days: 14
