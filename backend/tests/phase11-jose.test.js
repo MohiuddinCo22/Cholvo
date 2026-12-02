@@ -84,7 +84,7 @@ test("authenticate() with REAL jose", { skip: joseAvailable ? false : "jose is n
     await t.test(`rejects: ${name} (never authenticates, never reaches identity lookup)`, async () => {
       const token = make(); const r = await run(token, { header: token === "" ? "Bearer " : undefined });
       assert.equal(r.user, undefined, "no user may be returned"); assert.ok(r.response, "an error response is required");
-      assert.ok(r.response.status >= 400, `status ${r.response.status}`);
+      assert.equal(r.response.status, 401, "invalid or expired bearer tokens must be rejected as client errors");
       assert.equal(identityCalls.length, 0, "identity/Firestore lookups must not run before the signature is verified");
     });
   }
@@ -113,10 +113,14 @@ test("authenticate() with REAL jose", { skip: joseAvailable ? false : "jose is n
     assert.equal(r.response.status, 503); const text = JSON.stringify(await body(r)); assert.equal(text.includes("SECRET-UPSTREAM-DETAIL"), false); assert.equal(text.includes(token), false);
   });
 
-  // KNOWN DEFECT DOCUMENTED, NOT SILENTLY CHANGED: authenticate() currently maps EVERY jwtVerify failure (expired, forged, wrong audience...)
-  // to 503 IDENTITY_CHECK_FAILED. Clients and uptime monitors treat 503 as "retry / outage", but these are client errors (401).
-  // Reported as a remaining task; marked `todo` so it is visible in the report without failing the suite.
-  await t.test("TODO (known defect): an expired or forged token should answer 401, not 503", { todo: "authenticate() returns 503 for all verification failures" }, async () => {
-    for (const make of [() => goodToken({ exp: now() - 120 }), () => signRS256({}, claims(), stranger.privateKey)]) { const r = await run(make()); assert.equal(r.response.status, 401); }
+  await t.test("expired and forged tokens return 401, while identity lookup failures remain 503", async () => {
+    for (const make of [() => goodToken({ exp: now() - 120 }), () => signRS256({}, claims(), stranger.privateKey)]) {
+      const r = await run(make());
+      assert.equal(r.response.status, 401);
+      assert.equal((await body(r)).error.code, "INVALID_TOKEN");
+      assert.equal(identityCalls.length, 0);
+    }
+    const outage = await run(goodToken(), { identity: async () => { throw new Error("upstream unavailable"); } });
+    assert.equal(outage.response.status, 503);
   });
 });
