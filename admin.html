@@ -81,6 +81,73 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
 .bnmiss{width:150px;height:62px;border-radius:8px;border:1px dashed #C62828;color:#C62828;font-size:.72rem;display:grid;place-items:center;text-align:center;padding:4px}
 .bnprev{width:100%;max-width:420px;border-radius:10px;border:1px solid var(--line);margin-top:8px}
 .note{background:#FFF4E5;border:1px solid #F2C27B;border-radius:12px;padding:12px;font-size:.9rem;margin-bottom:12px}
+
+/* CHOLVO admin UI refresh — visual layer only */
+:root{--navy:#102746;--deep:#0A1B33;--orange:#F28A32;--ink:#172B45;--mist:#F3F6FA;--line:#E3EAF2;--muted:#74839A}
+body{background:#F4F7FB;color:var(--ink);font-family:Inter,Outfit,system-ui,sans-serif}
+.top{height:68px;padding:0 28px;background:#fff;color:var(--navy);border-bottom:1px solid #E8EDF4;box-shadow:0 3px 14px rgba(16,39,70,.035);z-index:20}
+.top b{font-size:1.04rem;font-weight:750;letter-spacing:-.02em}
+.menuBtn{background:#F0F4F9;color:var(--navy);border:1px solid #E3EAF2;border-radius:12px}
+.side{width:264px;max-width:86vw;background:#102746;color:#fff;border:0;padding:0 12px}
+.brandmark{display:flex;align-items:center;gap:11px;padding:22px 12px 20px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:12px}
+.brand-icon{width:39px;height:39px;border-radius:12px;background:var(--orange);color:#172B45;display:grid;place-items:center;font-size:1.3rem;font-weight:900}
+.brandmark b{display:block;font-size:1rem;letter-spacing:.12em;color:#fff}
+.brandmark small{display:block;font-size:.61rem;letter-spacing:.16em;color:#AFC0D5;font-weight:700}
+.prof{padding:12px 10px 16px}.av{background:#F28A32;color:#172B45;width:42px;height:42px;border-radius:13px}
+.prof b{color:#fff;font-size:.95rem}.prof small{color:#AFC0D5;font-size:.76rem}
+.sbtn{margin:0 4px 12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#EAF1F8;border-radius:10px}
+#pwf{margin:0 4px 12px;background:rgba(255,255,255,.08)}
+#nav{border-top:1px solid rgba(255,255,255,.12);padding:14px 0;gap:5px}
+#nav button{color:#C6D2E1;border-radius:10px;padding:11px 13px;font-size:.91rem;font-weight:600}
+#nav button:hover{background:rgba(255,255,255,.09);color:#fff}
+#nav button.on{background:#F28A32;color:#142A45;box-shadow:0 5px 14px rgba(242,138,50,.18)}
+#nav .sep{color:#8195AE;margin:13px 13px 5px;font-size:.64rem;letter-spacing:.14em}
+.sfoot{border-top:1px solid rgba(255,255,255,.12);padding:14px 4px 24px}
+.sfoot .btn.g{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#EAF1F8}
+.wrap{max-width:none;padding:28px 34px 48px}
+.card{border:1px solid #E7EDF4;border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(16,39,70,.035)}
+.btn{background:var(--orange);color:#172B45;border-radius:10px;padding:11px 16px;font-weight:750}
+.btn.g{background:#fff;color:var(--navy);border:1px solid #DCE5EF}
+input,select,textarea{border:1px solid #DCE5EF;border-radius:10px;padding:12px 13px;color:var(--ink)}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 8px}
+.stat2{text-align:left;margin:0;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;padding:18px 19px}
+.metric-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.metric-top small{font-size:.82rem;font-weight:650;color:#687B94}
+.metric-mark{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#FFF0E2;color:#C96A17;font-size:1.05rem;font-weight:800}
+.stat2>b{font-size:2rem;line-height:1.1;color:#142A45;letter-spacing:-.04em}
+.metric-caption{font-size:.72rem;color:#9AA7B8}
+.metric-1 .metric-mark,.metric-3 .metric-mark{background:#FFF5DC;color:#A87910}
+.metric-2 .metric-mark,.metric-5 .metric-mark{background:#E4F5EC;color:#16865B}
+.metric-4 .metric-mark{background:#EAF1FC;color:#3D6FAF}
+.dash-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:25px 27px;border-radius:18px;background:linear-gradient(115deg,#102746,#1B416D);color:#fff;box-shadow:0 10px 24px rgba(16,39,70,.12);margin-bottom:26px}
+.eyebrow{font-size:.67rem;letter-spacing:.16em;font-weight:800;color:#F7B36F}
+.dash-hero h1{font-size:clamp(1.35rem,2.4vw,1.9rem);letter-spacing:-.04em;margin:7px 0 3px}
+.dash-hero p{font-size:.9rem;color:#D0DCE9}
+.dash-date{display:grid;gap:3px;text-align:right;padding:12px 15px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);border-radius:12px}
+.dash-date span{font-size:.7rem;color:#C8D5E4}.dash-date b{font-size:.85rem;color:#fff}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+.section-heading h2{font-size:1.04rem;color:#142A45;letter-spacing:-.02em}
+.section-heading p{font-size:.78rem;color:#8A98AA;margin-top:2px}
+.live-pill{display:flex;align-items:center;gap:7px;font-size:.72rem;font-weight:700;color:#16865B;background:#E7F6EE;padding:7px 10px;border-radius:99px}
+.live-pill i{width:7px;height:7px;background:#1BA66C;border-radius:50%;box-shadow:0 0 0 3px rgba(27,166,108,.12)}
+.snapshot-note{margin:5px 0 23px!important;color:#9AA7B8;font-size:.72rem}
+.recent-heading{margin-bottom:10px}
+.text-action{border:0;background:none;color:#B96218;font-size:.8rem;font-weight:750;cursor:pointer;padding:8px}
+.recent-list{display:grid;gap:9px}
+.recent-order{display:flex;align-items:center;gap:13px;margin:0;padding:13px 16px}
+.recent-symbol{width:38px;height:38px;display:grid;place-items:center;background:#F0F4F9;border-radius:11px;color:#47688F;font-size:1.1rem}
+.recent-main{display:grid;gap:3px;min-width:0;flex:1}
+.recent-main .tn{font-size:.88rem}.recent-main small{font-size:.73rem;color:#8795A8}
+.stat{background:#FFF0E2;color:#A95A14;padding:5px 10px;border-radius:99px;font-size:.7rem;white-space:nowrap}
+.stat.Delivered{background:#E3F5EB;color:#18734D}.stat.Cancelled{background:#FDE9E7;color:#B3261E}
+.acts button{border-radius:9px;padding:10px;background:#fff;border-color:#DFE7F0;color:#334A65}
+.acts button.cur{background:var(--navy);color:#fff}
+.login{border:1px solid #E5EBF2;border-radius:18px;box-shadow:0 12px 38px rgba(16,39,70,.08)}
+.msg,.hint{color:#8190A4}.toast{border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+@media(min-width:600px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.top{margin-left:264px;padding:0 34px}.side{transform:none;top:0;box-shadow:none}.wrap{margin-left:264px;padding:30px 36px 52px}}
+@media(max-width:599px){.top{height:60px;padding:0 15px}.wrap{padding:18px 14px 36px}.dash-hero{padding:20px;align-items:flex-start}.dash-date{padding:9px 10px}.dash-date b{font-size:.72rem}.stats{gap:10px}.stat2{min-height:118px;padding:14px}.stat2>b{font-size:1.7rem}.recent-order{padding:12px;gap:9px}.recent-order .stat{font-size:.62rem;padding:4px 7px}}
+
 </style>
 </head>
 <body>
@@ -99,6 +166,7 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
  <div class="top"><button class="menuBtn" id="menuBtn" aria-label="Open menu">☰</button><b id="pageTitle">Dashboard</b></div>
  <div id="scrim" class="scrim" hidden></div>
  <aside id="side" class="side">
+  <div class="brandmark"><span class="brand-icon">C</span><span><b>CHOLVO</b><small>OPERATIONS CONSOLE</small></span></div>
   <div class="prof"><div class="av">A</div><div><b>Admin</b><small id="admEmail"></small></div></div>
   <button class="sbtn" id="pwOpen" type="button">🔑 Change password</button>
   <form id="pwf" hidden>
@@ -270,7 +338,8 @@ async function loadDash(){
   const [o,rq,m,r]=await Promise.all([db.collection('orders').orderBy('createdAt','desc').limit(200).get(),db.collection('merchantRequests').get(),db.collection('merchants').get(),db.collection('riders').get()]);
   const od=o.docs.map(d=>d.data()),today=new Date().toDateString(),n=f=>od.filter(f).length;
   const stats=[['Orders today',n(x=>x.createdAt&&x.createdAt.toDate().toDateString()===today)],['In progress',n(x=>x.status&&x.status!=='Delivered'&&x.status!=='Cancelled')],['Delivered',n(x=>x.status==='Delivered')],['Pending requests',rq.docs.filter(d=>d.data().status==='pending').length],['Merchants',m.size],['Active riders',r.docs.filter(d=>d.data().active!==false).length]];
-  el.innerHTML=`<div class="stats">${stats.map(([k,v])=>`<div class="card stat2"><b>${v}</b><small>${k}</small></div>`).join('')}</div><p class="hint" style="margin:-4px 0 14px">Order numbers are counted from the latest 200 orders.</p><b style="color:var(--navy)">Recent orders</b>${od.slice(0,5).map(x=>`<div class="card" style="margin-top:8px"><div class="head"><span class="tn">${esc(x.tn)}</span><span class="stat ${esc(x.status)}">${esc(x.status)}</span></div><small style="color:#6B7A94">${x.type==='order'?'Order anything':'Parcel booking'} · ${x.createdAt?esc(x.createdAt.toDate().toLocaleString()):''}</small></div>`).join('')||'<p class="msg">No orders yet.</p>'}`
+  el.innerHTML=`<section class="dash-hero"><div><span class="eyebrow">OPERATIONS OVERVIEW</span><h1>Welcome back, Admin</h1><p>Your Cholvo operations at a glance.</p></div><div class="dash-date"><span>Today</span><b>${esc(new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"}))}</b></div></section><div class="section-heading"><div><h2>Performance snapshot</h2><p>Latest operational metrics</p></div><span class="live-pill"><i></i> Live data</span></div><div class="stats">${stats.map(([k,v],i)=>`<div class="card stat2 metric-${i}"><div class="metric-top"><small>${k}</small><span class="metric-mark">${["↗","◷","✓","!","⌂","♙"][i]}</span></div><b>${v}</b><span class="metric-caption">Current count</span></div>`).join('')}</div><p class="hint snapshot-note">Order numbers are counted from the latest 200 orders.</p><div class="section-heading recent-heading"><div><h2>Recent orders</h2><p>Most recently received bookings</p></div><button class="text-action" type="button" id="dashAllOrders">View all orders <span>→</span></button></div><div class="recent-list">${od.slice(0,5).map(x=>`<div class="card recent-order"><div class="recent-symbol">▣</div><div class="recent-main"><span class="tn">${esc(x.tn)}</span><small>${x.type==='order'?'Order anything':'Parcel booking'} · ${x.createdAt?esc(x.createdAt.toDate().toLocaleString()):''}</small></div><span class="stat ${esc(x.status)}">${esc(x.status)}</span></div>`).join('')||'<p class="msg">No orders yet.</p>'}</div>`;
+  $("#dashAllOrders").onclick=()=>go("orders");
  }catch(err){el.innerHTML='<p class="msg">Could not load the dashboard. Check that the rules are published.</p>'}}
 
 // ===== notifications (to the Merchant App) =====
