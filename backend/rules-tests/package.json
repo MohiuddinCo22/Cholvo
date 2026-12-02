@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "preflight": "node preflight.mjs",
-    "test": "vitest run",
+    "test": "vitest run --no-file-parallelism",
     "test:watch": "vitest",
     "test:emulator": "npm run preflight && firebase --config ../firebase.emulator.json emulators:exec --project demo-cholvo --only firestore,storage \"npm test\"",
     "test:emulator:phase11": "npm run preflight && firebase --config ../firebase.emulator.json emulators:exec --project demo-cholvo --only firestore \"vitest run phase11.rules.test.js\""
