@@ -43,6 +43,9 @@ function pointOnSegment(point, start, end) {
   const dot = (x - x1) * (x2 - x1) + (y - y1) * (y2 - y1);
   if (dot < -EPSILON) return false;
   const lengthSquared = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+  if (lengthSquared <= EPSILON) {
+    return Math.abs(x - x1) <= EPSILON && Math.abs(y - y1) <= EPSILON;
+  }
   return dot <= lengthSquared + EPSILON;
 }
 
