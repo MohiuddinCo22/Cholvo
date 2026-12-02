@@ -47,6 +47,19 @@ export async function authenticate(request, env, options = {}) {
     }
     return { user: result.user };
   } catch (error) {
+    // Invalid, expired or forged credentials are client errors, not upstream outages.
+    // Network/JWKS availability failures remain 503 so clients can retry safely.
+    const tokenRejected = new Set([
+      "ERR_JWT_EXPIRED",
+      "ERR_JWT_CLAIM_VALIDATION_FAILED",
+      "ERR_JWT_INVALID",
+      "ERR_JWS_INVALID",
+      "ERR_JWS_SIGNATURE_VERIFICATION_FAILED",
+      "ERR_JWKS_NO_MATCHING_KEY",
+      "ERR_JWKS_MULTIPLE_MATCHING_KEYS",
+      "ERR_JOSE_ALG_NOT_ALLOWED"
+    ]).has(error?.code);
+    if (tokenRejected) return authError("INVALID_TOKEN", "The Firebase ID token is invalid or expired.", 401);
     // Never expose upstream details, credentials, or token material.
     return authError("IDENTITY_CHECK_FAILED", "The account identity could not be verified.", 503);
   }
