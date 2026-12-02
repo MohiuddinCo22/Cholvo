@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 let env;
 const bytes = new Uint8Array([1, 2, 3, 4]);
 const storageFor = uid => env.authenticatedContext(uid).storage();
+const adminStorage = () => env.authenticatedContext('admin-1', { role: 'admin' }).storage();
 const upload = (storage, path, ownerUid, extra = {}) => uploadBytes(ref(storage, path), bytes, { contentType: 'image/jpeg', customMetadata: { ownerUid, ...extra } });
 
 beforeAll(async () => {
@@ -52,5 +53,5 @@ test('delivery proof read is limited to assigned rider, order customer and admin
   await assertSucceeds(getBytes(ref(storageFor('customer-1'), 'delivery-proof/delivery-1/photo.jpg')));
   await assertSucceeds(getBytes(ref(storageFor('rider-1'), 'delivery-proof/delivery-1/photo.jpg')));
   await assertFails(getBytes(ref(storageFor('outsider'), 'delivery-proof/delivery-1/photo.jpg')));
-  await assertSucceeds(getBytes(ref(storageFor('admin-1'), 'delivery-proof/delivery-1/photo.jpg')));
+  await assertSucceeds(getBytes(ref(adminStorage(), 'delivery-proof/delivery-1/photo.jpg')));
 });
