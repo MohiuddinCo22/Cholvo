@@ -1,0 +1,64 @@
+name: CHOLVO backend validation
+
+on:
+  push:
+    branches:
+      - flutter/mobile-foundation
+      - fix/backend-rules-emulator-ci
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-validation.yml'
+  pull_request:
+    branches:
+      - flutter/mobile-foundation
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cholvo-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-static:
+    name: Backend source and static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci --prefix backend
+      - name: Run backend build checks
+        run: npm --prefix backend run build
+
+  firestore-rules-emulator:
+    name: Firestore and Storage Rules emulator tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Firebase Rules test dependencies
+        run: npm install --prefix backend/rules-tests --no-audit --no-fund
+      - name: Run preflight and all Rules emulator suites
+        run: npm --prefix backend run test:emulator
