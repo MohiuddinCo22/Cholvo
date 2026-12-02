@@ -1,0 +1,15 @@
+{
+  "firestore": {
+    "rules": "firestore/firestore.rules.phase11",
+    "indexes": "firestore/firestore.indexes.phase10.json"
+  },
+  "emulators": {
+    "firestore": { "port": 8080 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true,
+    "storage": { "port": 9199 }
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}
