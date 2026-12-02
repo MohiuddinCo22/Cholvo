@@ -9,7 +9,8 @@
     "test:emulator:phase11": "npm --prefix rules-tests run test:emulator:phase11",
     "preflight:emulator": "npm --prefix rules-tests run preflight",
     "verify:lockfiles": "node scripts/verify-lockfiles.mjs",
-    "build": "npm run check && npm run static-check"
+    "build": "npm run check && npm run static-check",
+    "test:unit": "node scripts/run-unit-tests.mjs"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",
