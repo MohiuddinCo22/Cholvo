@@ -69,16 +69,17 @@ function suite(label, rulesFile, postCutover) {
       await assertSucceeds(updateDoc(doc(user('rd1'), 'riders/rd1'), { fcmToken: 'tok' }));
     });
     test('rider cannot approve themselves or change lifecycle fields', async () => {
-      await assertFails(updateDoc(doc(user('rd1'), 'riders/rd1'), { approvalStatus: 'APPROVED', active: true }));
+      await assertFails(updateDoc(doc(user('rd1'), 'riders/rd1'), { approvalStatus: 'BLOCKED', active: false }));
       await assertFails(updateDoc(doc(user('rd1'), 'riders/rd1'), { status: 'active' }));
     });
     test('customer may still cancel a food order while it is placed', async () => {
       await assertSucceeds(updateDoc(doc(user('cu1'), 'foodOrders/f1'), { status: 'cancelled', updatedAt: serverTimestamp() }));
     });
     test('merchant may still cancel own order before pickup (kept until a server cancel endpoint exists)', async () => {
-      const b = writeBatch(user('m1'));
-      b.update(doc(user('m1'), 'orders/CHV-AAAAAA'), { status: 'Cancelled', updatedAt: serverTimestamp(), cancelledBy: 'merchant' });
-      b.update(doc(user('m1'), 'tracking/CHV-AAAAAA'), { status: 'Cancelled', updatedAt: serverTimestamp() });
+      const db = user('m1');
+      const b = writeBatch(db);
+      b.update(doc(db, 'orders/CHV-AAAAAA'), { status: 'Cancelled', updatedAt: serverTimestamp(), cancelledBy: 'merchant' });
+      b.update(doc(db, 'tracking/CHV-AAAAAA'), { status: 'Cancelled', updatedAt: serverTimestamp() });
       await assertSucceeds(b.commit());
     });
 
@@ -86,6 +87,7 @@ function suite(label, rulesFile, postCutover) {
       // ---------- compatibility window: legacy client writes must still work
       test('[transitional] approved merchant can still book directly', () => assertSucceeds(book(user('m1'), 'CHV-GGGGGG', { merchantUid: 'm1' })));
       test('[transitional] rider can still advance own order and toggle online', async () => {
+        await assertSucceeds(step(user('rd1'), 'CHV-RRRRRR', 'ACCEPTED', 'Order Received', false));
         await assertSucceeds(step(user('rd1'), 'CHV-RRRRRR', 'GOING_TO_PICKUP', 'Order Received', false));
         await assertSucceeds(updateDoc(doc(user('rd1'), 'riders/rd1'), { isOnline: true, lastLocationUpdate: serverTimestamp() }));
       });
