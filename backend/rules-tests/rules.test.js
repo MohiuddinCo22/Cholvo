@@ -158,9 +158,10 @@ test('phoneIndex: guest can check one number but not list; cannot squat a number
 });
 test('admin deleting a rejected request frees the number', async () => {
   await assertSucceeds(register(guest()));
-  const b = writeBatch(admin());
-  b.delete(doc(admin(), 'merchantRequests/01712345678'));
-  b.delete(doc(admin(), 'phoneIndex/01712345678'));
+  const db = admin();
+  const b = writeBatch(db);
+  b.delete(doc(db, 'merchantRequests/01712345678'));
+  b.delete(doc(db, 'phoneIndex/01712345678'));
   await assertSucceeds(b.commit());
   await assertSucceeds(register(guest()));
 });
@@ -371,7 +372,7 @@ test('rider: reads own document only; pending and blocked riders cannot act', as
   await assertFails(getDoc(doc(user('rd1'), 'riders/rd2')));
   await assertFails(getDocs(collection(user('rd1'), 'riders')));
   await assertSucceeds(updateDoc(doc(user('rd1'), 'riders/rd1'), { isOnline: true, lastLocationUpdate: serverTimestamp() }));
-  await assertFails(updateDoc(doc(user('rd1'), 'riders/rd1'), { approvalStatus: 'APPROVED', active: true }));
+  await assertFails(updateDoc(doc(user('rd1'), 'riders/rd1'), { approvalStatus: 'BLOCKED', active: false }));
   await assertFails(updateDoc(doc(user('rd2'), 'riders/rd2'), { isOnline: true }));
   await assertFails(updateDoc(doc(user('rd3'), 'riders/rd3'), { isOnline: true }));
 });
@@ -384,6 +385,7 @@ test('rider: sees only own orders', async () => {
 test('rider: moves own order one step at a time, tracking in the same batch', async () => {
   await rEnv();
   const r = user('rd1');
+  await assertSucceeds(stepBatch(r, 'CHV-RRRRRR', 'ACCEPTED', 'Order Received', false));
   await assertSucceeds(stepBatch(r, 'CHV-RRRRRR', 'GOING_TO_PICKUP', 'Order Received', false));
   await assertFails(stepBatch(r, 'CHV-RRRRRR', 'PICKED_UP', 'Picked Up', true));            // skipped ARRIVED_PICKUP
   await assertSucceeds(stepBatch(r, 'CHV-RRRRRR', 'ARRIVED_PICKUP', 'Order Received', false));
