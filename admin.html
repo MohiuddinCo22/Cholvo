@@ -153,6 +153,15 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
    <div class="card"><b>Rider earning per delivery (৳)</b>
     <form id="rcF" style="display:flex;gap:10px;margin-top:10px"><input id="rcFee" type="number" min="0" step="1" placeholder="e.g. 40" style="flex:1" aria-label="Earning per delivery"><button class="btn">Save</button></form>
     <p class="hint">Written on each order when the rider marks it Delivered. Changing it affects only later deliveries.</p></div>
+   <div class="card"><b>Food order pricing</b>
+    <form id="prF" style="display:grid;gap:10px;margin-top:10px">
+     <label style="font-size:12px;color:#6B7A94">Free delivery when food total is at least (৳)<input id="prFree" type="number" min="0" step="1" style="width:100%"></label>
+     <label style="font-size:12px;color:#6B7A94">Delivery fee below that (৳)<input id="prDel" type="number" min="0" step="1" style="width:100%"></label>
+     <label style="font-size:12px;color:#6B7A94">Platform fee (৳, customer and merchant)<input id="prPlat" type="number" min="0" step="0.5" style="width:100%"></label>
+     <label style="font-size:12px;color:#6B7A94">VAT (%)<input id="prVat" type="number" min="0" step="0.1" style="width:100%"></label>
+     <label style="font-size:12px;color:#6B7A94">Restaurant commission (%)<input id="prCom" type="number" min="0" step="0.5" style="width:100%"></label>
+     <button class="btn">Save</button></form>
+    <p class="hint">Used for every NEW food order. Orders already placed keep the figures they were placed with. Rider pay is set per order (in the order list), not here.</p></div>
    <div class="card"><b>Rider notification text</b>
     <form id="ntF" style="display:grid;gap:10px;margin-top:10px"><input id="ntTitle" maxlength="60" placeholder="Title, e.g. New delivery" aria-label="Notification title"><input id="ntBody" maxlength="160" placeholder="Text. You can use {tn} {pickup} {drop}" aria-label="Notification text"><button class="btn">Save</button></form>
     <p class="hint">Sent to the rider's phone when you assign an order. Empty = default. Takes effect at once, no new APK needed.</p></div>
@@ -339,13 +348,33 @@ function drawOrders(){
   <div class="kv">${kv}</div>
   <div class="acts">${ALL.map(s=>`<button class="${s===o.status?'cur':''}${s==='Cancelled'?' cancel':''}" data-tn="${esc(o.tn)}" data-s="${s}">${s}</button>`).join('')}</div>
   ${riderBox(o)}</div>`}).join('')}
+const rpUpd=tn=>{const el=document.getElementById('rp-'+tn),v=el&&el.value.trim();return v!==''&&v!==undefined&&v!==null&&Number(v)>=0?{riderPay:Number(v)}:{}};
+function payBox(o){
+  const parcel=o.type!=='food';
+  return `<div style="display:grid;gap:8px;grid-template-columns:${parcel?'1fr 1fr':'1fr'}"><label style="font-size:12px;color:#6B7A94">Rider pay ৳<input id="rp-${esc(o.tn)}" type="number" min="0" step="1" value="${o.riderPay!==undefined?esc(o.riderPay):''}" placeholder="default" style="width:100%"></label>${parcel?`<label style="font-size:12px;color:#6B7A94">Delivery charge ৳ (customer/merchant sees)<input id="dc-${esc(o.tn)}" type="number" min="0" step="1" value="${o.deliveryCharge!==undefined?esc(o.deliveryCharge):''}" style="width:100%"></label>`:''}</div><div class="acts"><button data-sp="${esc(o.tn)}">Save charges</button></div>`}
 function riderBox(o){
  const opts=riders.filter(r=>r.active!==false||r.id===o.riderId);
  const sel=`<select id="rs-${esc(o.tn)}" aria-label="Choose rider"><option value="">Choose rider…</option>${opts.map(r=>`<option value="${esc(r.id)}"${r.id===o.riderId?' selected':''}>${esc(r.name)} · ${esc(r.phone)}${r.active===false?' (inactive)':''}</option>`).join('')}</select>`;
- return `<div style="margin-top:10px;display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px"><small style="color:#6B7A94">🏍 ${o.riderId?'Assigned: '+esc(o.riderName)+(o.riderStage==='REJECTED'?' · ❌ REJECTED by rider — assign another rider':o.riderStage&&o.riderStage!=='ASSIGNED'?' · ✅ accepted ('+esc(o.riderStage)+')':' · ⏳ waiting for rider to accept'):'No rider assigned'}</small>${sel}
+ return `<div style="margin-top:10px;display:grid;gap:8px;border-top:1px dashed var(--line);padding-top:10px"><small style="color:#6B7A94">🏍 ${o.riderId?'Assigned: '+esc(o.riderName)+(o.riderStage==='REJECTED'?' · ❌ REJECTED by rider — assign another rider':o.riderStage&&o.riderStage!=='ASSIGNED'?' · ✅ accepted ('+esc(o.riderStage)+')':' · ⏳ waiting for rider to accept'):'No rider assigned'}</small>${payBox(o)}${sel}
   <div class="acts"><button data-as="${esc(o.tn)}">${o.riderId?'Change rider':'Assign rider'}</button>${o.riderId?`<button data-rm="${esc(o.tn)}">Remove rider</button>`:''}</div></div>`}
 $('#q').oninput=drawOrders;$('#fs').onchange=drawOrders;$('#reload').onclick=loadOrders;
 
+$('#olist').addEventListener('click',async e=>{
+ const sp=e.target.closest('button[data-sp]');if(!sp)return;
+ const tn=sp.dataset.sp,o=orders.find(x=>x.tn===tn);if(!o)return;sp.disabled=true;
+ try{
+  const upd={},rp=document.getElementById('rp-'+tn).value.trim(),dcEl=document.getElementById('dc-'+tn),dc=dcEl?dcEl.value.trim():'';
+  const D=firebase.firestore.FieldValue.delete();
+  upd.riderPay=rp===''?D:Number(rp);
+  if(dcEl)upd.deliveryCharge=dc===''?D:Number(dc);
+  if((rp!==''&&!(Number(rp)>=0))||(dc!==''&&!(Number(dc)>=0))){toast('Enter a number.');sp.disabled=false;return}
+  const b=db.batch();b.update(db.doc('orders/'+tn),upd);
+  if(dcEl)b.update(db.doc('tracking/'+tn),{charge:dc===''?D:Number(dc)});   // public tracking page / Customer App shows this
+  await b.commit();
+  if(rp==='')delete o.riderPay;else o.riderPay=Number(rp);
+  if(dcEl){if(dc==='')delete o.deliveryCharge;else o.deliveryCharge=Number(dc)}
+  toast('Charges saved')}catch(err){toast('Could not save charges.')}
+ sp.disabled=false});
 $('#olist').onclick=async e=>{
  const as=e.target.closest('button[data-as]'),rm=e.target.closest('button[data-rm]');
  if(as||rm){const btn=as||rm,tn=btn.dataset.as||btn.dataset.rm,o=orders.find(x=>x.tn===tn);if(!o)return;
@@ -357,7 +386,7 @@ $('#olist').onclick=async e=>{
     ['riderId','riderName','riderPhone','riderAssignedAt','riderAssignedBy','riderStage'].forEach(k=>delete o[k]);toast('Rider removed')}
    else{const id=$('#rs-'+tn).value,r=riders.find(x=>x.id===id);if(!r){toast('Choose a rider first.');btn.disabled=false;return}
     const by=auth.currentUser.email;
-    await db.doc('orders/'+tn).update({riderId:r.id,riderName:r.name,riderPhone:r.phone,riderAssignedAt:TS,riderAssignedBy:by,riderStage:firebase.firestore.FieldValue.delete()});
+    await db.doc('orders/'+tn).update({riderId:r.id,riderName:r.name,riderPhone:r.phone,riderAssignedAt:TS,riderAssignedBy:by,riderStage:firebase.firestore.FieldValue.delete(),...rpUpd(tn)});
     Object.assign(o,{riderId:r.id,riderName:r.name,riderPhone:r.phone,riderAssignedBy:by});delete o.riderStage;
     let note='';   // tell the rider's phone (push notification)
     try{const nr=await fetch('/api/notify-rider',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await auth.currentUser.getIdToken(),tn})});
@@ -547,7 +576,14 @@ $('#rcF').onsubmit=async e=>{e.preventDefault();const v=Number($('#rcFee').value
  try{await db.doc('config/riderSystem').set({perDelivery:v},{merge:true});toast('Saved')}catch(err){toast('Could not save.')}b.disabled=false};
 $('#ntF').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
  try{await db.doc('config/riderSystem').set({notifTitle:$('#ntTitle').value.trim(),notifBody:$('#ntBody').value.trim()},{merge:true});toast('Saved')}catch(err){toast('Could not save.')}b.disabled=false};
-async function loadRiderCash(){
+const PR_DEF={freeDeliveryMin:200,foodDeliveryFee:35,platformFee:5,vatPercent:5.6,commissionPercent:20};
+const PR_IDS={freeDeliveryMin:'prFree',foodDeliveryFee:'prDel',platformFee:'prPlat',vatPercent:'prVat',commissionPercent:'prCom'};
+async function loadPricingForm(){let d={};try{const s=await db.doc('config/pricing').get();if(s.exists)d=s.data()}catch(_){}
+ Object.keys(PR_IDS).forEach(k=>{$('#'+PR_IDS[k]).value=d[k]!==undefined?d[k]:PR_DEF[k]})}
+$('#prF').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button'),v={};
+ for(const k of Object.keys(PR_IDS)){const n=Number($('#'+PR_IDS[k]).value);if(!(n>=0)){toast('Enter valid numbers.');return}v[k]=n}
+ b.disabled=true;try{await db.doc('config/pricing').set(v,{merge:true});toast('Pricing saved')}catch(err){toast('Could not save.')}b.disabled=false};
+async function loadRiderCash(){loadPricingForm();
  $('#rcBox').innerHTML='<p class="msg">Loading…</p>';
  try{
   const [cfgS,payS,delS,rS]=await Promise.all([db.doc('config/riderSystem').get(),db.collection('riderPayments').get(),db.collection('orders').where('status','==','Delivered').get(),db.collection('riders').get()]);
