@@ -57,7 +57,7 @@ export async function onRequestPost({ request, env }) {
     if (cd.ok) cfg = (await cd.json()).fields || {};
     const pickup = str(o.pickup) || str(o.from) || str(o.vendor) || '—', drop = str(o.drop) || str(o.addr) || '—';
     const num = f => (f && (f.integerValue || f.doubleValue)) || '';
-    const charge = num(o.deliveryCharge) || num(o.deliveryFee) || num(cfg.perDelivery);   // shown in the notification and the rider app popup
+    const charge = num(o.riderPay) || num(cfg.perDelivery) || num(o.deliveryCharge) || num(o.deliveryFee);   // shown in the notification and the rider app popup
     const fill = s => s.replace(/\{tn\}/g, tn).replace(/\{pickup\}/g, pickup).replace(/\{drop\}/g, drop).replace(/\{charge\}/g, charge);
     const title = fill(str(cfg.notifTitle) || '🛵 New delivery').slice(0, 80);
     const text = fill(str(cfg.notifBody) || '{tn}: {pickup} → {drop}' + (charge ? ' · ৳{charge}' : '')).slice(0, 200);
