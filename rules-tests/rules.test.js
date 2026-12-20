@@ -412,3 +412,9 @@ test('config: signed-in read, admin write', async () => {
   await assertFails(getDoc(doc(guest(), 'config/riderSystem')));
   await assertFails(setDoc(doc(user('rd1'), 'config/riderSystem'), { maxActiveOrders: 9 }));
 });
+const food = uid => ({ customerUid: uid, customerName: 'C', customerPhone: '01711111111', address: 'A', restaurantId: 'r1',
+  restaurantName: 'R', merchantUid: 'r1', items: [{ name: 'X', price: 1, qty: 1 }], foodTotal: 1, deliveryFee: 0, status: 'placed', createdAt: serverTimestamp() });
+test('customer cannot create a foodOrder from the phone (fake 1 taka price)', () =>
+  assertFails(setDoc(doc(user('cust1'), 'foodOrders/f1'), food('cust1'))));
+test('guest cannot create a foodOrder', () =>
+  assertFails(setDoc(doc(guest(), 'foodOrders/f2'), food('x'))));
