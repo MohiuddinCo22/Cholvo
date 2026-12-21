@@ -403,12 +403,13 @@ service cloud.firestore {
     // Menu items / products. `photo` is a small JPEG data URL (the app shrinks it to about 90 KB).
     match /restaurants/{rid}/menu/{iid} {
       function validItem(d) {
-        return d.keys().hasOnly(['name', 'price', 'available', 'category', 'description', 'photo', 'createdAt', 'updatedAt'])
+        return d.keys().hasOnly(['name', 'price', 'available', 'category', 'description', 'photo', 'calories', 'prepTime', 'ingredients', 'createdAt', 'updatedAt'])
           && d.keys().hasAll(['name', 'price', 'available', 'updatedAt'])
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
           && d.price is number && d.price > 0 && d.price <= 100000
           && d.available is bool
           && okStr(d, 'category', 40) && okStr(d, 'description', 300) && okStr(d, 'photo', 130000)
+          && okStr(d, 'calories', 6) && okStr(d, 'prepTime', 20) && okStr(d, 'ingredients', 200)
           && d.updatedAt == request.time;
       }
       // Public sees only items the merchant switched ON (available == true); OFF items are not readable by customers at all.
@@ -421,7 +422,7 @@ service cloud.firestore {
             && request.resource.data.createdAt == request.time);
       allow update: if admin()
         || (isOwner(rid) && validItem(request.resource.data)
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'price', 'available', 'category', 'description', 'photo', 'updatedAt']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'price', 'available', 'category', 'description', 'photo', 'calories', 'prepTime', 'ingredients', 'updatedAt']));
       allow delete: if admin() || isOwner(rid);
     }
 
