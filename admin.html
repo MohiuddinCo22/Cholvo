@@ -590,22 +590,27 @@ async function loadRiderCash(){loadPricingForm();
   $('#rcFee').value=cfgS.exists&&cfgS.data().perDelivery?cfgS.data().perDelivery:'';$('#ntTitle').value=cfgS.exists&&cfgS.data().notifTitle||'';$('#ntBody').value=cfgS.exists&&cfgS.data().notifBody||'';
   const pays=payS.docs.map(d=>({id:d.id,...d.data()})),by={},names={};
   rS.docs.forEach(d=>names[d.id]=d.data());
-  const row=id=>by[id]||(by[id]={cod:0,fee:0,paid:0,n:0});
+ const row=id=>by[id]||(by[id]={cod:0,fee:0,paid:0,got:0,n:0});
   delS.docs.forEach(d=>{const o=d.data();if(!o.riderId)return;const r=row(o.riderId);r.cod+=Number(o.cod)||0;r.fee+=Number(o.riderFee)||0;r.n++});
-  pays.filter(p=>p.status==='approved').forEach(p=>{row(p.riderId).paid+=Number(p.amount)||0});
+ pays.filter(p=>p.status==='approved').forEach(p=>{const r=row(p.riderId),v=Number(p.amount)||0;if(p.kind==='withdraw')r.got+=v;else r.paid+=v});
+ // net: COD collected - what the rider keeps for delivery - paid to Cholvo + paid out to the rider.  >0 rider owes Cholvo, <0 Cholvo owes rider
+ const dueOf=id=>{const r=by[id]||{cod:0,fee:0,paid:0,got:0};return r.cod-r.fee-r.paid+r.got};
   const nm=id=>names[id]?esc(names[id].name)+' · '+esc(names[id].phone):esc(id);
   const when=p=>p.createdAt&&p.createdAt.toDate?p.createdAt.toDate().toLocaleString():'';
   const pend=pays.filter(p=>p.status==='pending').sort((a,b)=>(a.createdAt?a.createdAt.seconds:0)-(b.createdAt?b.createdAt.seconds:0));
-  const pendHtml=pend.length?pend.map(p=>`<div class="card"><div class="head"><span class="tn">৳${esc(p.amount)} · ${esc(p.method)}</span><span class="stat">Pending</span></div><small style="color:#6B7A94">${nm(p.riderId)}${p.ref?' · Ref '+esc(p.ref):''} · ${esc(when(p))}</small><div class="acts" style="margin-top:10px"><button data-pa="${esc(p.id)}|approved">Approve (money received)</button><button data-pa="${esc(p.id)}|rejected">Reject</button></div></div>`).join(''):'<p class="msg">No payment requests waiting.</p>';
-  const ids=Object.keys(by).sort((a,b)=>(by[b].cod-by[b].paid)-(by[a].cod-by[a].paid));
-  const balHtml=ids.length?ids.map(id=>{const r=by[id],due=r.cod-r.paid;return `<div class="card"><div class="head"><span class="tn">${nm(id)}</span><span class="stat ${due>0?'':'Delivered'}">Due ৳${due}</span></div><small style="color:#6B7A94">${r.n} deliveries · COD collected ৳${r.cod} · paid to Cholvo ৳${r.paid} · rider earnings ৳${r.fee}</small><div class="acts" style="margin-top:10px"><button data-rp="${esc(id)}">Record payment received</button></div></div>`}).join(''):'<p class="msg">No delivered orders with a rider yet.</p>';
-  $('#rcBox').innerHTML='<div class="sectionTitle" style="margin:14px 2px 8px"><b>Payment requests</b></div>'+pendHtml+'<div class="sectionTitle" style="margin:18px 2px 8px"><b>Rider balances (COD collected minus approved payments)</b></div>'+balHtml;
+ const pendHtml=pend.length?pend.map(p=>{const wd=p.kind==='withdraw',d=dueOf(p.riderId);return `<div class="card"><div class="head"><span class="tn">${wd?'Withdraw request':'Payment to Cholvo'} · ৳${esc(p.amount)} · ${esc(p.method)}</span><span class="stat">Pending</span></div><small style="color:#6B7A94">${nm(p.riderId)}${p.ref?' · '+(wd?'Send to ':'Ref ')+esc(p.ref):''} · ${esc(when(p))}<br>Balance now: ${d>0?'rider owes Cholvo ৳'+d:'Cholvo owes rider ৳'+(-d)}</small><div class="acts" style="margin-top:10px"><button data-pa="${esc(p.id)}|approved">${wd?'Approve (I paid the rider)':'Approve (money received)'}</button><button data-pa="${esc(p.id)}|rejected">Reject</button></div></div>`}).join(''):'<p class="msg">No payment requests waiting.</p>';
+ const ids=Object.keys(by).sort((a,b)=>dueOf(b)-dueOf(a));
+ const balHtml=ids.length?ids.map(id=>{const r=by[id],due=dueOf(id);return `<div class="card"><div class="head"><span class="tn">${nm(id)}</span><span class="stat ${due>0?'':'Delivered'}">${due>=0?'Rider owes ৳'+due:'Cholvo owes ৳'+(-due)}</span></div><small style="color:#6B7A94">${r.n} deliveries · COD collected ৳${r.cod} · rider keeps ৳${r.fee} · paid to Cholvo ৳${r.paid} · paid out to rider ৳${r.got}</small><div class="acts" style="margin-top:10px"><button data-rp="${esc(id)}">Record payment received</button><button data-rw="${esc(id)}">Record payout to rider</button></div></div>`}).join(''):'<p class="msg">No delivered orders with a rider yet.</p>';
+  $('#rcBox').innerHTML='<div class="sectionTitle" style="margin:14px 2px 8px"><b>Payment requests</b></div>'+pendHtml+'<div class="sectionTitle" style="margin:18px 2px 8px"><b>Rider balances (COD collected − rider delivery pay − payments to Cholvo + payouts to rider)</b></div>'+balHtml;
  }catch(err){$('#rcBox').innerHTML='<p class="msg">Could not load. Publish the latest Firestore rules first.</p>'}}
 $('#rcBox').onclick=async e=>{
- const pa=e.target.closest('button[data-pa]'),rp=e.target.closest('button[data-rp]');
+ const pa=e.target.closest('button[data-pa]'),rp=e.target.closest('button[data-rp]'),rw=e.target.closest('button[data-rw]');
  if(pa){const [id,st]=pa.dataset.pa.split('|');pa.disabled=true;
   try{await db.doc('riderPayments/'+id).update({status:st,decidedAt:TS,decidedBy:auth.currentUser.email});toast('Payment '+st);loadRiderCash()}
   catch(err){pa.disabled=false;toast('Could not update.')}return}
+ if(rw){const v=Number(prompt('Amount you paid out to this rider (৳):'));if(!(v>0))return;rw.disabled=true;
+  try{await db.collection('riderPayments').add({riderId:rw.dataset.rw,amount:v,method:'cash',kind:'withdraw',ref:'recorded by admin',status:'approved',createdAt:TS,decidedAt:TS,decidedBy:auth.currentUser.email});toast('Recorded');loadRiderCash()}
+  catch(err){rw.disabled=false;toast('Could not save.')}return}
  if(rp){const v=Number(prompt('Amount received from this rider (৳):'));if(!(v>0))return;rp.disabled=true;
   try{await db.collection('riderPayments').add({riderId:rp.dataset.rp,amount:v,method:'cash',ref:'recorded by admin',status:'approved',createdAt:TS,decidedAt:TS,decidedBy:auth.currentUser.email});toast('Recorded');loadRiderCash()}
   catch(err){rp.disabled=false;toast('Could not save.')}}};

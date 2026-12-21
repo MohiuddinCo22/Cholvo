@@ -213,8 +213,11 @@ service cloud.firestore {
       allow read: if admin() || (riderActive() && resource.data.riderId == request.auth.uid);
       allow create: if admin()
         || (riderActive()
-            && request.resource.data.keys().hasOnly(['riderId', 'amount', 'method', 'ref', 'status', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['riderId', 'amount', 'method', 'ref', 'status', 'createdAt', 'kind'])
             && request.resource.data.keys().hasAll(['riderId', 'amount', 'method', 'status', 'createdAt'])
+            // kind: missing = rider pays Cholvo ('pay'); 'withdraw' = rider asks Cholvo to pay the rider (needs the bKash/Nagad number in ref)
+            && request.resource.data.get('kind', 'pay') in ['pay', 'withdraw']
+            && (request.resource.data.get('kind', 'pay') != 'withdraw' || ('ref' in request.resource.data))
             && request.resource.data.riderId == request.auth.uid
             && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
             && request.resource.data.method in ['cash', 'bkash', 'nagad', 'other']
