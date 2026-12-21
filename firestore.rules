@@ -261,7 +261,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['businessName', 'ownerFirst', 'ownerLast',
              'businessType', 'branches', 'email', 'mobile', 'businessPhone', 'samePhone',
              'agreed', 'status', 'createdAt'])
-        && request.resource.data.businessType in ['Shop', 'Restaurant']
+        && request.resource.data.businessType in ['Shop', 'Restaurant', 'Cloud Kitchen', 'Online Shop', 'Pharmacy', 'FoodCart', 'Rental']
         && request.resource.data.mobile.matches('^01[0-9]{9}$')
         && request.resource.data.agreed == true
         && request.resource.data.businessName.size() <= 120
