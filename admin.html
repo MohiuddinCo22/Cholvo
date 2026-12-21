@@ -119,6 +119,8 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
    <div class="sep">MERCHANT APP</div>
    <button data-t="notifications">🔔 Notifications</button>
    <button data-t="banners">🖼 Banners</button>
+   <div class="sep">CUSTOMER APP</div>
+   <button data-t="appBanners">📱 App Banners</button>
   </nav>
   <div class="sfoot"><button class="btn g" id="bk" title="Download all data as a JSON file">Backup (JSON)</button><button class="btn g" id="out">Log out</button></div>
  </aside>
@@ -183,6 +185,24 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
     </form></div>
    <div id="ntlist"></div>
   </div>
+  <div id="abV" hidden>
+   <div class="note">These slide at the top of the <b>Customer App</b> Home. Without a picture, the banner uses your colours and an app icon and goes live at once. With a picture, a file <code>app-xxxxxxxx.jpg</code> is downloaded: upload it to the <code>banners</code> folder on GitHub (<code>dev/rider-management</code> for staging, <code>main</code> for live). Picture size 1080×720; keep the top part free of text.</div>
+   <div class="card"><b>Add app banner</b>
+    <form id="abf" style="display:grid;gap:10px;margin-top:10px">
+     <input name="title" placeholder="Big text, e.g. Food Delivery" maxlength="40" aria-label="Title">
+     <input name="tag" placeholder="Small label, e.g. 50% OFF" maxlength="24" aria-label="Label">
+     <input name="button" placeholder="Button text, e.g. Order Now" maxlength="24" aria-label="Button text">
+     <label>Colours<span style="display:flex;gap:8px"><input type="color" name="color" value="#b30000"><input type="color" name="color2" value="#f0441c"></span></label>
+     <label>Icon (when there is no picture)<select name="icon"><option value="food">Food</option><option value="mart">Mart</option><option value="pharmacy">Pharmacy</option><option value="parcel">Parcel</option><option value="anything">Gift</option><option value="grocery">Grocery</option><option value="document">Documents</option><option value="track">Track</option></select></label>
+     <label>Picture (optional)<input type="file" id="abFile" accept="image/*"></label>
+     <img id="abPrev" class="bnprev" alt="" hidden>
+     <label>Opens<select name="link" id="abLink"></select></label>
+     <label>Order (1 shows first)<input name="order" type="number" min="0" max="999" value="1"></label>
+     <p class="hint" id="abInfo"></p>
+     <button class="btn">Add banner</button>
+    </form></div>
+   <div id="ablist"></div>
+  </div>
   <div id="bnV" hidden>
    <div class="note"><b>How banners work:</b> the image files live in the <code>banners</code> folder of your website repo on GitHub (no Firebase storage used).<br>1) Choose an image here and press <b>Add banner</b>. A ready-to-upload <code>banner-xxxxxxxx.jpg</code> is downloaded.<br>2) Upload that file to the <code>banners</code> folder on GitHub (branch <code>dev/rider-management</code> for staging, <code>main</code> for live).<br>The Merchant App shows active banners in order, sliding at the top of Home. A red box below means the file is not on GitHub yet.</div>
    <div class="card"><b>Add banner</b>
@@ -230,7 +250,7 @@ $('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
 $('#out').onclick=()=>auth.signOut();
 
 // ===== Backup: download all collections as one JSON file (admin only) =====
-const BACKUP_COLS=['orders','tracking','merchants','merchantRequests','riders','private','banners','notifications'];
+const BACKUP_COLS=['orders','tracking','merchants','merchantRequests','riders','private','banners','appBanners','notifications'];
 function plain(v){
  if(v===null||v===undefined)return v;
  if(typeof v.toDate==='function')return {__timestamp:v.toDate().toISOString()};
@@ -249,7 +269,7 @@ $('#bk').onclick=async()=>{const b=$('#bk'),old=b.textContent;b.disabled=true;b.
  b.disabled=false;b.textContent=old};
 
 // ===== side menu =====
-const VIEWS={dashboard:['#dashV',()=>loadDash(),'Dashboard'],orders:['#ordersV',()=>loadOrders(),'Orders'],requests:['#reqV',()=>loadRequests(),'Requests'],merchants:['#merchV',()=>loadMerchants(),'Merchants'],resets:['#resV',()=>loadResets(),'Password Resets'],riders:['#rdV',()=>loadRiders(),'Riders'],riderCash:['#rcV',()=>loadRiderCash(),'Rider Cash'],charges:['#chV',()=>loadCharges(),'Charges'],notifications:['#ntV',()=>loadNotifs(),'Notifications'],banners:['#bnV',()=>loadBanners(),'Banners']};
+const VIEWS={dashboard:['#dashV',()=>loadDash(),'Dashboard'],orders:['#ordersV',()=>loadOrders(),'Orders'],requests:['#reqV',()=>loadRequests(),'Requests'],merchants:['#merchV',()=>loadMerchants(),'Merchants'],resets:['#resV',()=>loadResets(),'Password Resets'],riders:['#rdV',()=>loadRiders(),'Riders'],riderCash:['#rcV',()=>loadRiderCash(),'Rider Cash'],charges:['#chV',()=>loadCharges(),'Charges'],notifications:['#ntV',()=>loadNotifs(),'Notifications'],banners:['#bnV',()=>loadBanners(),'Banners'],appBanners:['#abV',()=>loadAppBanners(),'App Banners']};
 function openSide(){$('#side').classList.add('open');$('#scrim').hidden=false}
 function closeSide(){$('#side').classList.remove('open');$('#scrim').hidden=true}
 $('#menuBtn').onclick=openSide;$('#scrim').onclick=closeSide;
@@ -293,6 +313,42 @@ $('#ntf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('
  try{await db.collection('notifications').add({title:$('#ntT').value.trim(),body:$('#ntB').value.trim(),createdAt:TS});e.target.reset();toast('Sent to all merchants');loadNotifs()}
  catch(err){toast('Could not send ('+(err&&err.code||'error')+')')}
  b.disabled=false};
+
+// ===== customer app banners (collection appBanners, pictures in the repo's banners/ folder) =====
+let abBlob=null;
+async function makeAppBanner(file){
+ const url=URL.createObjectURL(file);
+ try{const img=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=url});
+  const W=1080,H=720,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const k=Math.max(W/img.width,H/img.height),w=img.width*k,h=img.height*k;x.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+  let b;for(let q=.85;q>=.4;q-=.1){b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b.size<=200*1024)break}
+  return b}
+ finally{URL.revokeObjectURL(url)}}
+$('#abFile').onchange=async e=>{const f=e.target.files[0];abBlob=null;$('#abPrev').hidden=true;if(!f)return;
+ try{abBlob=await makeAppBanner(f);$('#abPrev').src=URL.createObjectURL(abBlob);$('#abPrev').hidden=false}
+ catch(_){toast('Could not read this image');e.target.value=''}};
+$('#abf').onsubmit=async e=>{e.preventDefault();const f=e.target,v=n=>f.elements[n].value.trim();
+ if(!abBlob&&!v('title')){toast('Add a title or a picture');return}
+ const b=f.querySelector('button');b.disabled=true;
+ const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'abcdefghijklmnopqrstuvwxyz0123456789'[n%36]).join(''),file=abBlob?'app-'+id+'.jpg':'';
+ try{await db.doc('appBanners/'+id).set({title:v('title'),tag:v('tag'),button:v('button'),color:v('color'),color2:v('color2'),icon:v('icon'),link:v('link'),file,order:Math.max(0,Math.min(999,parseInt(v('order'),10)||0)),active:true,createdAt:TS});
+  if(abBlob){const a=document.createElement('a');a.href=URL.createObjectURL(abBlob);a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  f.reset();abBlob=null;$('#abPrev').hidden=true;$('#abInfo').textContent=file?'Saved. Now upload '+file+' to the banners folder on GitHub.':'Saved. It is live in the app.';
+  toast('Banner added');loadAppBanners()}
+ catch(err){toast('Could not add banner ('+(err&&err.code||'error')+')')}
+ b.disabled=false};
+async function loadAppBanners(){
+ const L=$('#ablist'),S=$('#abLink'),keep=S.value;
+ const opts=[['food','Restaurants'],['mart','Mart'],['pharmacy','Pharmacy'],['parcel','Send Parcel'],['anything','Order Anything'],['grocery','Grocery'],['track','Track'],['','Nothing']];
+ try{(await db.collection('restaurants').where('active','==',true).get()).forEach(d=>opts.push(['store:'+d.id,'Store: '+(d.data().name||d.id)]))}catch(_){}
+ S.innerHTML=opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');if(opts.some(o=>o[0]===keep))S.value=keep;
+ try{const s=await db.collection('appBanners').get();
+  const list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));
+  L.innerHTML=list.map(x=>`<div class="card"><div class="head"><div><b>${esc(x.title||x.file)}</b> <span class="stat ${x.active?'Delivered':''}">${x.active?'Active':'Hidden'}</span><div class="hint">Order ${esc(x.order)}${x.file?' · '+esc(x.file):''}</div></div>${x.file?`<img src="banners/${esc(x.file)}" alt="Not on GitHub yet" style="width:96px;height:64px;object-fit:cover">`:`<span style="width:96px;height:40px;border-radius:8px;background:linear-gradient(135deg,${esc(x.color)},${esc(x.color2)})"></span>`}</div><div class="acts"><button data-abact="${esc(x.id)}" data-a="${x.active?'0':'1'}">${x.active?'Hide':'Show'}</button><button data-abdel="${esc(x.id)}">Delete</button></div></div>`).join('')||'<p class="msg">No banners yet. The app shows its sample banners.</p>';
+  $$('[data-abact]').forEach(b=>b.onclick=async()=>{try{await db.doc('appBanners/'+b.dataset.abact).update({active:b.dataset.a==='1'});loadAppBanners()}catch(_){toast('Could not save')}});
+  $$('[data-abdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this banner?'))return;try{await db.doc('appBanners/'+b.dataset.abdel).delete();loadAppBanners()}catch(_){toast('Could not delete')}});
+ }catch(err){L.innerHTML='<p class="msg">Could not load banners. Check that the rules are published.</p>'}}
 
 // ===== banners (images live in the repo's banners/ folder, only the list is in Firestore) =====
 let bnBlob=null;

@@ -319,6 +319,22 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Customer App home banners: everyone (guests too) reads, only admin writes.
+    match /appBanners/{id} {
+      function validAppBanner(d) {
+        return d.keys().hasOnly(['title', 'tag', 'button', 'color', 'color2', 'icon', 'link', 'file', 'order', 'active', 'createdAt'])
+          && d.keys().hasAll(['file', 'order', 'active', 'createdAt'])
+          && d.file is string && (d.file == '' || d.file.matches('^app-[a-z0-9]{8}[.]jpg$'))
+          && okStr(d, 'title', 40) && okStr(d, 'tag', 24) && okStr(d, 'button', 24)
+          && okStr(d, 'color', 7) && okStr(d, 'color2', 7) && okStr(d, 'icon', 20) && okStr(d, 'link', 80)
+          && d.order is int && d.order >= 0 && d.order <= 999
+          && d.active is bool && d.createdAt is timestamp;
+      }
+      allow read: if true;
+      allow create, update: if admin() && validAppBanner(request.resource.data);
+      allow delete: if admin();
+    }
+
     // Notifications sent by the admin to all merchants (shown under the bell in the Merchant App)
     match /notifications/{id} {
       allow read: if admin() || approvedMerchant();
