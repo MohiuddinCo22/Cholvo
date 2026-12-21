@@ -186,20 +186,24 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
    <div id="ntlist"></div>
   </div>
   <div id="abV" hidden>
-   <div class="note">These slide at the top of the <b>Customer App</b> Home. Without a picture, the banner uses your colours and an app icon and goes live at once. With a picture, a file <code>app-xxxxxxxx.jpg</code> is downloaded: upload it to the <code>banners</code> folder on GitHub (<code>dev/rider-management</code> for staging, <code>main</code> for live). Picture size 1080×720; keep the top part free of text.</div>
-   <div class="card"><b>Add app banner</b>
-    <form id="abf" style="display:grid;gap:10px;margin-top:10px">
-     <input name="title" placeholder="Big text, e.g. Food Delivery" maxlength="40" aria-label="Title">
-     <input name="tag" placeholder="Small label, e.g. 50% OFF" maxlength="24" aria-label="Label">
-     <input name="button" placeholder="Button text, e.g. Order Now" maxlength="24" aria-label="Button text">
-     <label>Colours<span style="display:flex;gap:8px"><input type="color" name="color" value="#b30000"><input type="color" name="color2" value="#f0441c"></span></label>
-     <label>Icon (when there is no picture)<select name="icon"><option value="food">Food</option><option value="mart">Mart</option><option value="pharmacy">Pharmacy</option><option value="parcel">Parcel</option><option value="anything">Gift</option><option value="grocery">Grocery</option><option value="document">Documents</option><option value="track">Track</option></select></label>
-     <label>Picture (optional)<input type="file" id="abFile" accept="image/*"></label>
-     <img id="abPrev" class="bnprev" alt="" hidden>
-     <label>Opens<select name="link" id="abLink"></select></label>
-     <label>Order (1 shows first)<input name="order" type="number" min="0" max="999" value="1"></label>
-     <p class="hint" id="abInfo"></p>
-     <button class="btn">Add banner</button>
+   <div class="note">Customer App এর Home এর উপরের স্লাইডিং ব্যানার। নিচের প্রিভিউতে যেমন দেখছেন, অ্যাপে তেমনই দেখাবে। GitHub এ কিছু আপলোড করতে হবে না।</div>
+   <div class="card"><b id="abHead">নতুন ব্যানার</b>
+    <div id="abPrev" style="position:relative;width:100%;max-width:390px;height:232px;border-radius:0 0 24px 24px;overflow:hidden;margin:10px auto"></div>
+    <form id="abf" style="display:grid;gap:12px">
+     <label>১. মূল ছবি (মডেল বা বড় খাবার)<input type="file" id="abMain" accept="image/*"></label>
+     <label>২. ছোট ছবি: পিজ্জা, বার্গার ইত্যাদি (একসাথে ৬টা পর্যন্ত)<input type="file" id="abItems" accept="image/*" multiple></label>
+     <div id="abThumbs" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="abCut" checked style="width:auto">ছবির সাদা ব্যাকগ্রাউন্ড মুছে দাও</label>
+     <label>৩. ছোট ছবিগুলো কীভাবে নড়বে<select name="motion"><option value="orbit">ঘুরে ঘুরে (মূল ছবির চারপাশে)</option><option value="showcase">একটার পর একটা (মেনু দেখানো)</option><option value="slide">পাশ দিয়ে স্লাইড</option><option value="float">ভেসে থাকা</option></select></label>
+     <label>মূল ছবি কোথায়<select name="pos"><option value="right">ডানে</option><option value="left">বামে</option><option value="full">পুরো ব্যানার জুড়ে</option></select></label>
+     <input name="title" placeholder="বড় লেখা, যেমন: Pizza Festival" maxlength="40" aria-label="বড় লেখা">
+     <input name="tag" placeholder="ছোট লেবেল, যেমন: 55% OFF" maxlength="24" aria-label="লেবেল">
+     <input name="button" placeholder="বাটনের লেখা, যেমন: Order Now" maxlength="24" aria-label="বাটন">
+     <label>ব্যাকগ্রাউন্ডের দুই রং<span style="display:flex;gap:8px"><input type="color" name="color" value="#b30000"><input type="color" name="color2" value="#f0441c"></span></label>
+     <label>ক্লিক করলে কোথায় যাবে<select name="link" id="abLink"></select></label>
+     <label>ক্রম (১ আগে দেখাবে)<input name="order" type="number" min="0" max="999" value="1"></label>
+     <button class="btn" id="abSave">ব্যানার সেভ করুন</button>
+     <button class="btn g" type="button" id="abNew">ফর্ম খালি করুন</button>
     </form></div>
    <div id="ablist"></div>
   </div>
@@ -220,6 +224,7 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
 <div class="toast" id="toast"></div>
 
 <script src="env.js"></script>
+<script src="banner-view.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -314,41 +319,61 @@ $('#ntf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('
  catch(err){toast('Could not send ('+(err&&err.code||'error')+')')}
  b.disabled=false};
 
-// ===== customer app banners (collection appBanners, pictures in the repo's banners/ folder) =====
-let abBlob=null;
-async function makeAppBanner(file){
+// ===== customer app banners (collection appBanners; small WebP pictures live inside each document) =====
+let abPics={main:'',items:[]},abEdit=null;
+async function abShrink(file,max,cut){
  const url=URL.createObjectURL(file);
- try{const img=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=url});
-  const W=1080,H=720,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  const k=Math.max(W/img.width,H/img.height),w=img.width*k,h=img.height*k;x.drawImage(img,(W-w)/2,(H-h)/2,w,h);
-  let b;for(let q=.85;q>=.4;q-=.1){b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b.size<=200*1024)break}
-  return b}
+ try{const im=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=bad;i.src=url});
+  const k=Math.min(1,max/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+  if(cut){ // flood fill from the edges: only white that touches the border is removed
+   const d=x.getImageData(0,0,w,h),p=d.data,seen=new Uint8Array(w*h),st=[];
+   for(let i=0;i<w;i++)st.push(i,(h-1)*w+i);for(let j=0;j<h;j++)st.push(j*w,j*w+w-1);
+   while(st.length){const n=st.pop();if(seen[n])continue;seen[n]=1;const o=n*4;
+    if(p[o+3]>20&&Math.min(p[o],p[o+1],p[o+2])<238)continue;p[o+3]=0;
+    if(n%w)st.push(n-1);if(n%w<w-1)st.push(n+1);if(n>=w)st.push(n-w);if(n<w*(h-1))st.push(n+w)}
+   x.putImageData(d,0,0)}
+  return c.toDataURL('image/webp',.82)}
  finally{URL.revokeObjectURL(url)}}
-$('#abFile').onchange=async e=>{const f=e.target.files[0];abBlob=null;$('#abPrev').hidden=true;if(!f)return;
- try{abBlob=await makeAppBanner(f);$('#abPrev').src=URL.createObjectURL(abBlob);$('#abPrev').hidden=false}
- catch(_){toast('Could not read this image');e.target.value=''}};
-$('#abf').onsubmit=async e=>{e.preventDefault();const f=e.target,v=n=>f.elements[n].value.trim();
- if(!abBlob&&!v('title')){toast('Add a title or a picture');return}
- const b=f.querySelector('button');b.disabled=true;
- const id=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'abcdefghijklmnopqrstuvwxyz0123456789'[n%36]).join(''),file=abBlob?'app-'+id+'.jpg':'';
- try{await db.doc('appBanners/'+id).set({title:v('title'),tag:v('tag'),button:v('button'),color:v('color'),color2:v('color2'),icon:v('icon'),link:v('link'),file,order:Math.max(0,Math.min(999,parseInt(v('order'),10)||0)),active:true,createdAt:TS});
-  if(abBlob){const a=document.createElement('a');a.href=URL.createObjectURL(abBlob);a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-  f.reset();abBlob=null;$('#abPrev').hidden=true;$('#abInfo').textContent=file?'Saved. Now upload '+file+' to the banners folder on GitHub.':'Saved. It is live in the app.';
-  toast('Banner added');loadAppBanners()}
- catch(err){toast('Could not add banner ('+(err&&err.code||'error')+')')}
- b.disabled=false};
+function abData(){const f=$('#abf'),v=n=>f.elements[n].value.trim();
+ return {title:v('title'),tag:v('tag'),button:v('button'),color:v('color'),color2:v('color2'),link:v('link'),motion:v('motion'),pos:v('pos'),main:abPics.main,items:abPics.items,order:Math.max(0,Math.min(999,parseInt(v('order'),10)||0))}}
+function abShow(){CholvoBanner.render($('#abPrev'),abData(),true);
+ $('#abThumbs').innerHTML=[abPics.main,...abPics.items].map((u,i)=>u?`<button type="button" data-abx="${i}" title="মুছুন" style="border:1px solid var(--line);border-radius:10px;background:var(--mist);padding:4px;cursor:pointer"><img src="${esc(u)}" alt="" style="width:52px;height:52px;object-fit:contain;display:block">✕ ${i?'':'মূল'}</button>`:'').join('');
+ $$('[data-abx]').forEach(b=>b.onclick=()=>{const i=+b.dataset.abx;if(i)abPics.items.splice(i-1,1);else abPics.main='';abShow()})}
+$('#abMain').onchange=async e=>{const f=e.target.files[0];if(!f)return;const full=$('#abf').elements.pos.value==='full';
+ try{abPics.main=await abShrink(f,full?900:520,!full&&$('#abCut').checked);abShow()}catch(_){toast('ছবিটা পড়া যাচ্ছে না')}e.target.value=''};
+$('#abItems').onchange=async e=>{const files=[...e.target.files];
+ if(abPics.items.length+files.length>6)toast('সর্বোচ্চ ৬টা ছোট ছবি');
+ for(const f of files.slice(0,6-abPics.items.length)){try{abPics.items.push(await abShrink(f,240,$('#abCut').checked))}catch(_){toast('একটা ছবি পড়া যায়নি')}}
+ e.target.value='';abShow()};
+$('#abf').oninput=e=>{if(e.target.type!=='file')abShow()};
+function abReset(){abEdit=null;abPics={main:'',items:[]};$('#abf').reset();$('#abHead').textContent='নতুন ব্যানার';abShow()}
+$('#abNew').onclick=abReset;
+$('#abf').onsubmit=async e=>{e.preventDefault();const d=abData();
+ if(!d.title&&!d.main&&!d.items.length){toast('অন্তত একটা লেখা বা ছবি দিন');return}
+ if(d.main.length+d.items.join('').length>700000){toast('ছবিগুলো বেশি বড়। ছোট ছবি দিন বা কয়েকটা বাদ দিন');return}
+ $('#abSave').disabled=true;
+ try{if(abEdit)await db.doc('appBanners/'+abEdit.id).set({...d,active:abEdit.active,createdAt:abEdit.createdAt});
+  else await db.collection('appBanners').add({...d,active:true,createdAt:TS});
+  toast('সেভ হয়েছে');abReset();loadAppBanners()}
+ catch(err){toast('সেভ হয়নি ('+(err&&err.code||'error')+')')}
+ $('#abSave').disabled=false};
 async function loadAppBanners(){
  const L=$('#ablist'),S=$('#abLink'),keep=S.value;
- const opts=[['food','Restaurants'],['mart','Mart'],['pharmacy','Pharmacy'],['parcel','Send Parcel'],['anything','Order Anything'],['grocery','Grocery'],['track','Track'],['','Nothing']];
+ const opts=[['food','Restaurants'],['mart','Mart'],['pharmacy','Pharmacy'],['parcel','Send Parcel'],['anything','Order Anything'],['grocery','Grocery'],['track','Track'],['','কোথাও না']];
  try{(await db.collection('restaurants').where('active','==',true).get()).forEach(d=>opts.push(['store:'+d.id,'Store: '+(d.data().name||d.id)]))}catch(_){}
- S.innerHTML=opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');if(opts.some(o=>o[0]===keep))S.value=keep;
+ S.innerHTML=opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');if(S.dataset.ready&&opts.some(o=>o[0]===keep))S.value=keep;S.dataset.ready=1;
+ abShow();
  try{const s=await db.collection('appBanners').get();
   const list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));
-  L.innerHTML=list.map(x=>`<div class="card"><div class="head"><div><b>${esc(x.title||x.file)}</b> <span class="stat ${x.active?'Delivered':''}">${x.active?'Active':'Hidden'}</span><div class="hint">Order ${esc(x.order)}${x.file?' · '+esc(x.file):''}</div></div>${x.file?`<img src="banners/${esc(x.file)}" alt="Not on GitHub yet" style="width:96px;height:64px;object-fit:cover">`:`<span style="width:96px;height:40px;border-radius:8px;background:linear-gradient(135deg,${esc(x.color)},${esc(x.color2)})"></span>`}</div><div class="acts"><button data-abact="${esc(x.id)}" data-a="${x.active?'0':'1'}">${x.active?'Hide':'Show'}</button><button data-abdel="${esc(x.id)}">Delete</button></div></div>`).join('')||'<p class="msg">No banners yet. The app shows its sample banners.</p>';
-  $$('[data-abact]').forEach(b=>b.onclick=async()=>{try{await db.doc('appBanners/'+b.dataset.abact).update({active:b.dataset.a==='1'});loadAppBanners()}catch(_){toast('Could not save')}});
-  $$('[data-abdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this banner?'))return;try{await db.doc('appBanners/'+b.dataset.abdel).delete();loadAppBanners()}catch(_){toast('Could not delete')}});
- }catch(err){L.innerHTML='<p class="msg">Could not load banners. Check that the rules are published.</p>'}}
+  L.innerHTML=list.map(x=>`<div class="card"><div class="head"><div><b>${esc(x.title||'(লেখা ছাড়া)')}</b> <span class="stat ${x.active?'Delivered':''}">${x.active?'Active':'Hidden'}</span><div class="hint">ক্রম ${esc(x.order)}</div></div><span style="width:96px;height:56px;border-radius:8px;display:flex;justify-content:center;background:linear-gradient(135deg,${esc(x.color)},${esc(x.color2)})">${x.main||(x.items||[])[0]?`<img src="${esc(x.main||x.items[0])}" alt="" style="height:56px;max-width:96px;object-fit:contain">`:''}</span></div><div class="acts"><button data-abed="${esc(x.id)}">Edit</button><button data-abact="${esc(x.id)}">${x.active?'Hide':'Show'}</button><button data-abdel="${esc(x.id)}">Delete</button></div></div>`).join('')||'<p class="msg">এখনো কোনো ব্যানার নেই। অ্যাপে নমুনা ব্যানার দেখাচ্ছে।</p>';
+  const by=id=>list.find(x=>x.id===id);
+  $$('[data-abed]').forEach(b=>b.onclick=()=>{const x=by(b.dataset.abed),f=$('#abf');abEdit=x;abPics={main:x.main||'',items:[...(x.items||[])]};
+   for(const n of ['title','tag','button','color','color2','link','motion','pos','order'])if(x[n]!==undefined)f.elements[n].value=x[n];
+   $('#abHead').textContent='ব্যানার Edit করছেন';abShow();$('#abHead').scrollIntoView({behavior:'smooth'})});
+  $$('[data-abact]').forEach(b=>b.onclick=async()=>{const x=by(b.dataset.abact);try{await db.doc('appBanners/'+x.id).update({active:!x.active});loadAppBanners()}catch(_){toast('সেভ হয়নি')}});
+  $$('[data-abdel]').forEach(b=>b.onclick=async()=>{if(!confirm('ব্যানারটা মুছে ফেলবেন?'))return;try{await db.doc('appBanners/'+b.dataset.abdel).delete();abReset();loadAppBanners()}catch(_){toast('মোছা যায়নি')}});
+ }catch(err){L.innerHTML='<p class="msg">ব্যানার লোড হয়নি। Rules Publish করা আছে কিনা দেখুন।</p>'}}
 
 // ===== banners (images live in the repo's banners/ folder, only the list is in Firestore) =====
 let bnBlob=null;

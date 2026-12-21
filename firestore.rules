@@ -322,11 +322,13 @@ service cloud.firestore {
     // Customer App home banners: everyone (guests too) reads, only admin writes.
     match /appBanners/{id} {
       function validAppBanner(d) {
-        return d.keys().hasOnly(['title', 'tag', 'button', 'color', 'color2', 'icon', 'link', 'file', 'order', 'active', 'createdAt'])
-          && d.keys().hasAll(['file', 'order', 'active', 'createdAt'])
-          && d.file is string && (d.file == '' || d.file.matches('^app-[a-z0-9]{8}[.]jpg$'))
+        return d.keys().hasOnly(['title', 'tag', 'button', 'color', 'color2', 'link', 'motion', 'pos', 'main', 'items', 'order', 'active', 'createdAt'])
+          && d.keys().hasAll(['main', 'items', 'order', 'active', 'createdAt'])
+          && d.main is string && d.main.size() <= 700000
+          && d.items is list && d.items.size() <= 6
           && okStr(d, 'title', 40) && okStr(d, 'tag', 24) && okStr(d, 'button', 24)
-          && okStr(d, 'color', 7) && okStr(d, 'color2', 7) && okStr(d, 'icon', 20) && okStr(d, 'link', 80)
+          && okStr(d, 'color', 7) && okStr(d, 'color2', 7) && okStr(d, 'link', 80)
+          && okStr(d, 'motion', 10) && okStr(d, 'pos', 6)
           && d.order is int && d.order >= 0 && d.order <= 999
           && d.active is bool && d.createdAt is timestamp;
       }
