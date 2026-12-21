@@ -347,11 +347,11 @@ function drawOrders(){
   <small style="color:#6B7A94">${o.type==='order'?'Order anything':'Parcel booking'} · ${esc(when)}${(o.hasVoice||o.photoCount)?` · <b style="color:#F58220">${o.hasVoice?'🎤 voice':''}${o.hasVoice&&o.photoCount?' + ':''}${o.photoCount?'📷 '+esc(o.photoCount)+' photo'+(o.photoCount>1?'s':''):''} in Telegram</b>`:''}</small>
   <div class="kv">${kv}</div>
   <div class="acts">${ALL.map(s=>`<button class="${s===o.status?'cur':''}${s==='Cancelled'?' cancel':''}" data-tn="${esc(o.tn)}" data-s="${s}">${s}</button>`).join('')}</div>
-  ${riderBox(o)}</div>`}).join('')}
-const rpUpd=tn=>{const el=document.getElementById('rp-'+tn),v=el&&el.value.trim();return v!==''&&v!==undefined&&v!==null&&Number(v)>=0?{riderPay:Number(v)}:{}};
+  ${riderBox(o)}${o.status==='Delivered'?`<div class="acts" style="margin-top:8px"><button data-proof="${esc(o.tn)}">📷 Delivery photo</button></div><div id="pf-${esc(o.tn)}"></div>`:''}</div>`}).join('')}
+const rpUpd=tn=>{const g=id=>{const el=document.getElementById(id+tn),v=el&&el.value.trim();return v!==''&&v!==undefined&&v!==null&&Number(v)>=0?Number(v):undefined};const u={},rp=g('rp-'),mp=g('mp-');if(rp!==undefined)u.riderPay=rp;if(mp!==undefined)u.merchantPay=mp;return u};
 function payBox(o){
   const parcel=o.type!=='food';
-  return `<div style="display:grid;gap:8px;grid-template-columns:${parcel?'1fr 1fr':'1fr'}"><label style="font-size:12px;color:#6B7A94">Rider pay ৳<input id="rp-${esc(o.tn)}" type="number" min="0" step="1" value="${o.riderPay!==undefined?esc(o.riderPay):''}" placeholder="default" style="width:100%"></label>${parcel?`<label style="font-size:12px;color:#6B7A94">Delivery charge ৳ (customer/merchant sees)<input id="dc-${esc(o.tn)}" type="number" min="0" step="1" value="${o.deliveryCharge!==undefined?esc(o.deliveryCharge):''}" style="width:100%"></label>`:''}</div><div class="acts"><button data-sp="${esc(o.tn)}">Save charges</button></div>`}
+  return `<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label style="font-size:12px;color:#6B7A94">Pay to merchant ৳ (rider pays the shop)<input id="mp-${esc(o.tn)}" type="number" min="0" step="1" value="${o.merchantPay!==undefined?esc(o.merchantPay):''}" placeholder="0" style="width:100%"></label><label style="font-size:12px;color:#6B7A94">Rider pay ৳<input id="rp-${esc(o.tn)}" type="number" min="0" step="1" value="${o.riderPay!==undefined?esc(o.riderPay):''}" placeholder="default" style="width:100%"></label>${parcel?`<label style="font-size:12px;color:#6B7A94">Delivery charge ৳ (customer/merchant sees)<input id="dc-${esc(o.tn)}" type="number" min="0" step="1" value="${o.deliveryCharge!==undefined?esc(o.deliveryCharge):''}" style="width:100%"></label>`:''}</div><div class="acts"><button data-sp="${esc(o.tn)}">Save charges</button></div>`}
 function riderBox(o){
  const opts=riders.filter(r=>r.active!==false||r.id===o.riderId);
  const sel=`<select id="rs-${esc(o.tn)}" aria-label="Choose rider"><option value="">Choose rider…</option>${opts.map(r=>`<option value="${esc(r.id)}"${r.id===o.riderId?' selected':''}>${esc(r.name)} · ${esc(r.phone)}${r.active===false?' (inactive)':''}</option>`).join('')}</select>`;
@@ -360,18 +360,27 @@ function riderBox(o){
 $('#q').oninput=drawOrders;$('#fs').onchange=drawOrders;$('#reload').onclick=loadOrders;
 
 $('#olist').addEventListener('click',async e=>{
+ const pf=e.target.closest('button[data-proof]');
+ if(pf){const tn=pf.dataset.proof,box=document.getElementById('pf-'+tn);pf.disabled=true;
+  try{const d=await db.doc('deliveryProofs/'+tn).get();
+   if(!d.exists||!String(d.data().photo||'').startsWith('data:image/jpeg;base64,'))toast('No delivery photo for this order.');
+   else{const im=new Image();im.src=d.data().photo;im.alt='Delivery photo';im.style.cssText='max-width:100%;border-radius:12px;margin-top:8px';box.replaceChildren(im)}}
+  catch(err){toast('Could not load the photo.')}
+  pf.disabled=false;return}
  const sp=e.target.closest('button[data-sp]');if(!sp)return;
  const tn=sp.dataset.sp,o=orders.find(x=>x.tn===tn);if(!o)return;sp.disabled=true;
  try{
   const upd={},rp=document.getElementById('rp-'+tn).value.trim(),dcEl=document.getElementById('dc-'+tn),dc=dcEl?dcEl.value.trim():'';
   const D=firebase.firestore.FieldValue.delete();
   upd.riderPay=rp===''?D:Number(rp);
+  const mpEl=document.getElementById('mp-'+tn),mp=mpEl?mpEl.value.trim():'';upd.merchantPay=mp===''?D:Number(mp);
   if(dcEl)upd.deliveryCharge=dc===''?D:Number(dc);
-  if((rp!==''&&!(Number(rp)>=0))||(dc!==''&&!(Number(dc)>=0))){toast('Enter a number.');sp.disabled=false;return}
+  if((rp!==''&&!(Number(rp)>=0))||(dc!==''&&!(Number(dc)>=0))||(mp!==''&&!(Number(mp)>=0))){toast('Enter a number.');sp.disabled=false;return}
   const b=db.batch();b.update(db.doc('orders/'+tn),upd);
   if(dcEl)b.update(db.doc('tracking/'+tn),{charge:dc===''?D:Number(dc)});   // public tracking page / Customer App shows this
   await b.commit();
   if(rp==='')delete o.riderPay;else o.riderPay=Number(rp);
+  if(mp==='')delete o.merchantPay;else o.merchantPay=Number(mp);
   if(dcEl){if(dc==='')delete o.deliveryCharge;else o.deliveryCharge=Number(dc)}
   toast('Charges saved')}catch(err){toast('Could not save charges.')}
  sp.disabled=false});
@@ -590,18 +599,18 @@ async function loadRiderCash(){loadPricingForm();
   $('#rcFee').value=cfgS.exists&&cfgS.data().perDelivery?cfgS.data().perDelivery:'';$('#ntTitle').value=cfgS.exists&&cfgS.data().notifTitle||'';$('#ntBody').value=cfgS.exists&&cfgS.data().notifBody||'';
   const pays=payS.docs.map(d=>({id:d.id,...d.data()})),by={},names={};
   rS.docs.forEach(d=>names[d.id]=d.data());
- const row=id=>by[id]||(by[id]={cod:0,fee:0,paid:0,got:0,n:0});
-  delS.docs.forEach(d=>{const o=d.data();if(!o.riderId)return;const r=row(o.riderId);r.cod+=Number(o.cod)||0;r.fee+=Number(o.riderFee)||0;r.n++});
+ const row=id=>by[id]||(by[id]={cod:0,fee:0,mp:0,paid:0,got:0,n:0});
+  delS.docs.forEach(d=>{const o=d.data();if(!o.riderId)return;const r=row(o.riderId);r.cod+=Number(o.cod)||0;r.fee+=Number(o.riderFee)||0;r.mp+=Number(o.merchantPay)||0;r.n++});
  pays.filter(p=>p.status==='approved').forEach(p=>{const r=row(p.riderId),v=Number(p.amount)||0;if(p.kind==='withdraw')r.got+=v;else r.paid+=v});
  // net: COD collected - what the rider keeps for delivery - paid to Cholvo + paid out to the rider.  >0 rider owes Cholvo, <0 Cholvo owes rider
- const dueOf=id=>{const r=by[id]||{cod:0,fee:0,paid:0,got:0};return r.cod-r.fee-r.paid+r.got};
+ const dueOf=id=>{const r=by[id]||{cod:0,fee:0,mp:0,paid:0,got:0};return r.cod-r.fee-r.mp-r.paid+r.got};
   const nm=id=>names[id]?esc(names[id].name)+' · '+esc(names[id].phone):esc(id);
   const when=p=>p.createdAt&&p.createdAt.toDate?p.createdAt.toDate().toLocaleString():'';
   const pend=pays.filter(p=>p.status==='pending').sort((a,b)=>(a.createdAt?a.createdAt.seconds:0)-(b.createdAt?b.createdAt.seconds:0));
  const pendHtml=pend.length?pend.map(p=>{const wd=p.kind==='withdraw',d=dueOf(p.riderId);return `<div class="card"><div class="head"><span class="tn">${wd?'Withdraw request':'Payment to Cholvo'} · ৳${esc(p.amount)} · ${esc(p.method)}</span><span class="stat">Pending</span></div><small style="color:#6B7A94">${nm(p.riderId)}${p.ref?' · '+(wd?'Send to ':'Ref ')+esc(p.ref):''} · ${esc(when(p))}<br>Balance now: ${d>0?'rider owes Cholvo ৳'+d:'Cholvo owes rider ৳'+(-d)}</small><div class="acts" style="margin-top:10px"><button data-pa="${esc(p.id)}|approved">${wd?'Approve (I paid the rider)':'Approve (money received)'}</button><button data-pa="${esc(p.id)}|rejected">Reject</button></div></div>`}).join(''):'<p class="msg">No payment requests waiting.</p>';
  const ids=Object.keys(by).sort((a,b)=>dueOf(b)-dueOf(a));
- const balHtml=ids.length?ids.map(id=>{const r=by[id],due=dueOf(id);return `<div class="card"><div class="head"><span class="tn">${nm(id)}</span><span class="stat ${due>0?'':'Delivered'}">${due>=0?'Rider owes ৳'+due:'Cholvo owes ৳'+(-due)}</span></div><small style="color:#6B7A94">${r.n} deliveries · COD collected ৳${r.cod} · rider keeps ৳${r.fee} · paid to Cholvo ৳${r.paid} · paid out to rider ৳${r.got}</small><div class="acts" style="margin-top:10px"><button data-rp="${esc(id)}">Record payment received</button><button data-rw="${esc(id)}">Record payout to rider</button></div></div>`}).join(''):'<p class="msg">No delivered orders with a rider yet.</p>';
-  $('#rcBox').innerHTML='<div class="sectionTitle" style="margin:14px 2px 8px"><b>Payment requests</b></div>'+pendHtml+'<div class="sectionTitle" style="margin:18px 2px 8px"><b>Rider balances (COD collected − rider delivery pay − payments to Cholvo + payouts to rider)</b></div>'+balHtml;
+ const balHtml=ids.length?ids.map(id=>{const r=by[id],due=dueOf(id);return `<div class="card"><div class="head"><span class="tn">${nm(id)}</span><span class="stat ${due>0?'':'Delivered'}">${due>=0?'Rider owes ৳'+due:'Cholvo owes ৳'+(-due)}</span></div><small style="color:#6B7A94">${r.n} deliveries · COD collected ৳${r.cod} · rider keeps ৳${r.fee} · paid to merchants ৳${r.mp} · paid to Cholvo ৳${r.paid} · paid out to rider ৳${r.got}</small><div class="acts" style="margin-top:10px"><button data-rp="${esc(id)}">Record payment received</button><button data-rw="${esc(id)}">Record payout to rider</button></div></div>`}).join(''):'<p class="msg">No delivered orders with a rider yet.</p>';
+  $('#rcBox').innerHTML='<div class="sectionTitle" style="margin:14px 2px 8px"><b>Payment requests</b></div>'+pendHtml+'<div class="sectionTitle" style="margin:18px 2px 8px"><b>Rider balances (COD collected − rider delivery pay − money paid to merchants − payments to Cholvo + payouts to rider)</b></div>'+balHtml;
  }catch(err){$('#rcBox').innerHTML='<p class="msg">Could not load. Publish the latest Firestore rules first.</p>'}}
 $('#rcBox').onclick=async e=>{
  const pa=e.target.closest('button[data-pa]'),rp=e.target.closest('button[data-rp]'),rw=e.target.closest('button[data-rw]');

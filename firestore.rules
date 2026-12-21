@@ -227,6 +227,23 @@ service cloud.firestore {
       allow update, delete: if admin();
     }
 
+    // Delivery photo: written once by the assigned rider in the same batch that marks the order DELIVERED.
+    // Read by the admin, the rider who took it and the merchant the order belongs to. Never edited or deleted.
+    match /deliveryProofs/{tn} {
+      allow read: if admin() || riderOwns(tn)
+        || (request.auth != null && exists(/databases/$(database)/documents/orders/$(tn))
+            && get(/databases/$(database)/documents/orders/$(tn)).data.get('merchantUid', '') == request.auth.uid);
+      allow create: if riderOwns(tn)
+        && request.resource.data.keys().hasOnly(['tn', 'riderId', 'photo', 'createdAt'])
+        && request.resource.data.tn == tn
+        && request.resource.data.riderId == request.auth.uid
+        && request.resource.data.photo is string
+        && request.resource.data.photo.matches('^data:image/jpeg;base64,.*')
+        && request.resource.data.photo.size() <= 250000
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
     // Status history of an order: append-only. Admin and the assigned rider write it; nobody edits or deletes.
     match /orders/{tn}/statusHistory/{hid} {
       allow read: if admin() || riderOwns(tn);
