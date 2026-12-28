@@ -19,11 +19,18 @@
  <div class="mp-user" id="userBar" hidden><b id="userName"></b><button type="button" class="mp-link" id="logout">Log out</button></div>
 </div></header>
 
-<main class="wrap">
+<main class="wrap" id="main">
+ <aside id="side" hidden><nav class="mp-nav" aria-label="Merchant">
+  <button type="button" data-go="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span>Dashboard</span></button>
+  <button type="button" data-go="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span>Deliveries</span></button>
+  <button type="button" class="mp-nb" data-book><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Book<em> delivery</em></span></button>
+  <button type="button" data-go="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15v13H4zM4 7l11-4v4"/><path d="M15 13h4"/></svg><span>Wallet</span></button>
+  <button type="button" data-go="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M9 17v-3M12 17v-6M15 17v-4"/></svg><span>Reports</span></button></nav></aside>
+
  <p id="vLoading" class="mp-load" role="status">Loading…</p>
 
  <!-- login / sign up -->
- <section id="vAuth" class="mp-auth" hidden>
+ <section id="vAuth" class="mp-split" hidden><div class="mp-pic"><img src="/rider2.webp" width="720" height="720" alt=""></div><div>
   <h1>Merchant account</h1>
   <p class="sub">Log in to book deliveries, or sign up to become a CHOLVO merchant.</p>
   <div class="tabs"><button type="button" id="tabLogin" aria-pressed="true">Log in</button><button type="button" id="tabSignup" aria-pressed="false">Sign up</button></div>
@@ -50,7 +57,7 @@
    <p class="mp-err" id="signupErr" role="alert"></p>
    <button class="btn b-or">Sign up</button>
   </form>
- </section>
+ </div></section>
 
  <!-- forgot password: ask, get the OTP from CHOLVO, set a new password -->
  <section id="vForgot" class="mp-auth" hidden>
@@ -82,14 +89,15 @@
 
  <!-- home of an approved merchant: only this merchant's own data (also enforced by firestore.rules) -->
  <section id="vHome" hidden>
-  <div class="mp-top"><nav class="mp-nav" aria-label="Merchant"><button type="button" data-go="dash">Dashboard</button><button type="button" data-go="list">Deliveries</button><button type="button" data-go="wallet">Wallet</button><button type="button" data-go="report">Reports</button></nav><button type="button" class="btn b-or" data-book>Book delivery</button></div>
-  <p class="mp-empty" id="homeMsg">Loading…</p>
+  <div id="homeMsg" class="mp-empty"><p id="homeTxt" role="status"></p><button type="button" class="btn b-nv" id="homeTry" hidden>Try again</button></div>
   <div id="homeBody" hidden>
    <div data-pane="dash">
-    <h1>Dashboard</h1>
+    <h1 id="dHello"></h1><p class="sub" id="dDate"></p>
     <div class="mp-dash"><div class="mp-bal"><p id="dBalLbl"></p><b id="dBal"></b><small id="dComing"></small><button type="button" class="btn b-or" data-go="wallet">Open wallet</button></div>
      <div class="mp-tiles" id="dTiles"></div></div>
-    <h2>Latest deliveries</h2><div id="dList"></div>
+    <div class="mp-row"><div class="mp-box"><h2>Bookings in the last 14 days</h2><div class="mp-chart" id="dChart"></div></div>
+     <div class="mp-box"><h2>All your deliveries</h2><div id="dSplit"></div></div></div>
+    <div class="mp-hd"><h2>Latest deliveries</h2><button type="button" class="mp-link" data-go="list">See all</button></div><div id="dList"></div>
    </div>
    <div data-pane="list" hidden>
     <h1>Deliveries</h1>
@@ -98,7 +106,7 @@
    </div>
    <div data-pane="wallet" hidden>
     <h1>Wallet</h1>
-    <div class="mp-wal"><div class="mp-box"><p id="wLbl"></p><b class="mp-big" id="wBal"></b><dl class="mp-dl" id="wRows"></dl><p class="hint" id="wWait"></p></div>
+    <div class="mp-wal"><div class="mp-box"><div class="mp-wh"><p id="wLbl"></p><b class="mp-big" id="wBal"></b></div><dl class="mp-dl" id="wRows"></dl><p class="hint" id="wWait"></p></div>
      <div class="mp-box"><h2>Payments</h2><div id="wPays"></div></div></div>
    </div>
    <div data-pane="report" hidden>
@@ -115,7 +123,6 @@
 
  <!-- booking -->
  <section id="vBook" hidden>
-  <button type="button" class="mp-link" data-go="dash">← Dashboard</button>
   <h1>Book a delivery</h1>
   <p class="sub">We currently deliver from Chattogram City to Chattogram City.</p>
   <form id="bookForm" class="pc">

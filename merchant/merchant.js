@@ -24,9 +24,16 @@
   let user = null, merchant = null, state = '', signingUp = false, stopMerchant = null, stopList = null;
   let wantBook = location.hash === '#book';
 
+  let view = '', pane = 'dash';
   function show(id) {
     ['#vLoading', '#vAuth', '#vForgot', '#vStatus', '#vHome', '#vBook', '#vDone'].forEach(v => { $(v).hidden = v !== id; });
-    window.scrollTo(0, 0);
+    const inside = state === 'ok' && ['#vHome', '#vBook', '#vDone'].includes(id);
+    $('#side').hidden = !inside; $('#main').classList.toggle('in', inside);
+    view = id; mark(); window.scrollTo(0, 0);
+  }
+  // highlight where we are in the menu
+  function mark() {
+    $$('.mp-nav button').forEach(b => { b.setAttribute('aria-current', (view === '#vHome' ? b.dataset.go === pane : view === '#vBook' && 'book' in b.dataset) ? 'page' : 'false'); });
   }
   function tab(signup) {
     $('#loginForm').hidden = signup; $('#signupForm').hidden = !signup;
@@ -212,43 +219,53 @@
 
   // ---- dashboard, deliveries, wallet, reports: everything is worked out from this merchant's own documents ----
   const W = window.CholvoWallet;
-  let orders = null, foods = {}, foodErr = false, pays = null, paysErr = false, pane = 'dash', filter = 'all', shown = 50, report = [];
+  let orders = null, foods = {}, foodErr = false, pays = null, paysErr = false, ordersErr = '', filter = 'all', shown = 50, report = [];
   const when = t => t && t.toDate ? t.toDate() : new Date(); // null for a moment while a new booking is being saved
   const day = d => d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
   const signed = v => (v < 0 ? '−' : '') + taka(Math.abs(v));
+  const STOPS = ['Order Received', 'Picked Up', 'On the Way', 'Dropped Off', 'Delivered'];
   const GROUPS = { all: 'All', active: 'In progress', delivered: 'Delivered', cancelled: 'Cancelled' };
 
   function watchList() {
     if (stopList) stopList();
-    orders = pays = null; foods = {}; foodErr = paysErr = false; pane = 'dash'; filter = 'all'; shown = 50; $('#lq').value = '';
+    orders = pays = null; foods = {}; ordersErr = ''; foodErr = paysErr = false; filter = 'all'; shown = 50; $('#lq').value = '';
     const mine = c => db.collection(c).where('merchantUid', '==', user.uid);
     let live = true;
-    $('#homeMsg').textContent = 'Loading…'; draw();
-    const a = mine('orders').orderBy('createdAt', 'desc').onSnapshot(async s => {
+    draw();
+    // no orderBy here: that would need a separate Firestore index. The list is sorted below instead.
+    const a = mine('orders').onSnapshot(async s => {
       const list = s.docs.map(d => d.data()).sort((x, y) => when(y.createdAt) - when(x.createdAt));
       if (list.some(o => o.type === 'food' && !foods[o.tn])) {
         try { const f = {}; (await mine('foodOrders').get()).docs.forEach(d => { const o = d.data(); if (o.tn) f[o.tn] = o; }); foods = f; foodErr = false; }
         catch (_) { foodErr = true; }
       }
-      if (live) { orders = list; draw(); }
-    }, () => { if (!live) return; orders = null; draw(); $('#homeMsg').textContent = 'Could not load your deliveries. Refresh the page to try again.'; });
+      if (live) { orders = list; ordersErr = ''; draw(); }
+    }, x => { if (!live) return; orders = null; ordersErr = x.code || 'error'; draw(); });
     const b = mine('merchantPayments').onSnapshot(s => { pays = s.docs.map(d => d.data()).sort((x, y) => when(y.createdAt) - when(x.createdAt)); paysErr = false; draw(); }, () => { pays = null; paysErr = true; draw(); });
     stopList = () => { live = false; a(); b(); };
   }
 
+  $('#homeTry').onclick = () => watchList();
+
   const card = o => {
-    const c = { delivered: 'ok', cancelled: 'no' }[W.group(o)] || '', d = when(o.createdAt);
-    const money = [o.deliveryCharge !== undefined ? 'Delivery charge ' + taka(+o.deliveryCharge) : '', o.cod ? 'COD ' + taka(+o.cod) : ''].filter(Boolean).join(', ');
-    return `<article class="mp-item"><div><b>${esc(o.tn)}</b><span class="mp-st ${c}">${esc(o.status)}</span></div>
-      <p>${esc(o.customerName || o.name || '')} ${esc(o.customerPhone || '')}</p><p>${esc(o.drop || o.address || '')}</p>${o.riderName ? `<p>Rider: ${esc(o.riderName)} ${esc(o.riderPhone || '')}</p>` : ''}
-      <div><small>${esc(d.toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}</small><small>${esc(money)}</small></div></article>`;
+    const g = W.group(o), at = STOPS.indexOf(o.status), d = when(o.createdAt), ph = o.riderPhone;
+    const money = [o.cod ? ['COD', taka(+o.cod)] : null, o.deliveryCharge !== undefined ? ['Delivery charge', taka(+o.deliveryCharge)] : null].filter(Boolean);
+    return `<article class="mp-item"><div class="mp-ih"><b>${esc(o.tn)}</b><span class="mp-st ${g}">${esc(o.status)}</span></div>
+      ${at < 0 ? '' : `<div class="mp-road" role="img" aria-label="Step ${at + 1} of ${STOPS.length}: ${esc(o.status)}">${STOPS.map((x, i) => `<i class="${i < at ? 'past' : i === at ? 'now' : ''}"></i>`).join('')}</div>`}
+      <div class="mp-ib"><div><strong>${esc(o.customerName || o.name || 'Customer')}</strong> ${esc(o.customerPhone || '')}<p>${esc(o.drop || o.address || '')}</p>${o.riderName ? `<p>Rider: ${esc(o.riderName)}${ph ? ` <a href="tel:${esc(ph)}">${esc(ph)}</a>` : ''}</p>` : ''}</div>
+      <dl>${money.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div>
+      <small>Booked ${esc(d.toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}</small></article>`;
   };
   const tiles = a => a.map(([l, v, s]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`).join('');
 
   function draw() {
-    $$('.mp-nav [data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === pane ? 'page' : 'false'));
+    mark();
     $$('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== pane; });
     $('#homeMsg').hidden = !!orders; $('#homeBody').hidden = !orders;
+    $('#homeTry').hidden = !ordersErr;
+    $('#homeTxt').textContent = !ordersErr ? 'Loading your deliveries…'
+      : ordersErr === 'permission-denied' ? 'CHOLVO has not given this account access to its deliveries. Contact CHOLVO. (permission-denied)'
+      : `Could not load your deliveries. Check your internet connection and try again. (${ordersErr})`;
     if (!orders) return;
     const s = W.sum(orders, foods, pays), now = new Date();
     // never show a balance worked out from half of the data
@@ -258,9 +275,20 @@
       dash() {
         $('#dBalLbl').textContent = lbl; $('#dBal').textContent = bal;
         $('#dComing').textContent = s.coming > 0 ? `${taka(s.coming)} more when deliveries in progress are completed` : '';
-        const mo = orders.filter(o => { const d = when(o.createdAt); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
-        const m = g => mo.filter(o => g === 'all' || W.group(o) === g).length + ' booked this month';
-        $('#dTiles').innerHTML = tiles([['Delivered', s.delivered, m('delivered')], ['In progress', s.active, m('active')], ['Cancelled', s.cancelled, m('cancelled')], ['Total bookings', s.total, m('all')]]);
+        $('#dHello').textContent = 'Hello, ' + (merchant.businessName || 'merchant');
+        $('#dDate').textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+        const inMonth = o => { const d = when(o.createdAt); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); };
+        $('#dTiles').innerHTML = [['delivered', s.delivered], ['active', s.active], ['cancelled', s.cancelled], ['all', s.total]].map(([g, v]) =>
+          `<button type="button" data-f="${g}" class="${g}"><span>${g === 'all' ? 'Total bookings' : GROUPS[g]}</span><b>${v}</b><small>${orders.filter(o => inMonth(o) && (g === 'all' || W.group(o) === g)).length} booked this month</small></button>`).join('');
+        const days = Array.from({ length: 14 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13 + i));
+        const cnt = days.map(d => orders.filter(o => when(o.createdAt).toDateString() === d.toDateString()).length), max = Math.max(...cnt), top = cnt.lastIndexOf(max);
+        $('#dChart').innerHTML = !max ? '<p class="hint">No bookings in the last 14 days.</p>' : days.map((d, i) => {
+          const t = d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+          return `<div tabindex="0" aria-label="${t}: ${cnt[i]} bookings" class="${i === top ? 'top' : ''}"><em>${cnt[i]}</em><i style="height:${Math.round(cnt[i] / max * 110)}px"></i><span>${i % 2 ? d.getDate() : ''}</span></div>`;
+        }).join('');
+        const part = [['delivered', s.delivered], ['active', s.active], ['cancelled', s.cancelled]];
+        $('#dSplit').innerHTML = !s.total ? '<p class="hint">Your results show here after the first booking.</p>'
+          : `<div class="mp-seg" aria-hidden="true">${part.filter(p => p[1]).map(([g, v]) => `<i class="${g}" style="flex:${v}"></i>`).join('')}</div><ul class="mp-key">${part.map(([g, v]) => `<li><i class="${g}"></i>${GROUPS[g]}<b>${v}</b></li>`).join('')}</ul>${s.rate === null ? '' : `<p class="mp-rate"><b>${s.rate}%</b> of finished orders were delivered</p>`}`;
         $('#dList').innerHTML = orders.slice(0, 5).map(card).join('') || '<p class="mp-empty">No deliveries yet. Press “Book delivery” to send your first parcel.</p>';
       },
       list() {
@@ -307,6 +335,7 @@
     drawers[pane]();
   }
   $$('[data-go]').forEach(b => { b.onclick = () => { pane = b.dataset.go; shown = 50; show('#vHome'); draw(); }; });
+  $('#dTiles').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; pane = 'list'; shown = 50; $('#lq').value = ''; show('#vHome'); draw(); } };
   $('#lq').oninput = () => { shown = 50; draw(); };
   $('#lChips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; shown = 50; draw(); $(`#lChips [data-f=${filter}]`).focus(); } };
   $('#lMore').onclick = () => { shown += 50; draw(); };
