@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merchant login &amp; booking | CHOLVO</title>
+<meta name="description" content="Log in or sign up as a CHOLVO merchant and book parcel deliveries inside Chattogram City.">
+<meta name="theme-color" content="#0B2A5B">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cholvo.css">
+<link rel="stylesheet" href="/merchant/merchant.css">
+</head>
+<body class="mp">
+<header><div class="wrap bar">
+ <a href="/" aria-label="CHOLVO home"><img src="/logo.jpg" width="48" height="48" alt="CHOLVO"></a>
+ <div class="mp-user" id="userBar" hidden><b id="userName"></b><button type="button" class="mp-link" id="logout">Log out</button></div>
+</div></header>
+
+<main class="wrap">
+ <p id="vLoading" class="mp-load" role="status">Loading…</p>
+
+ <!-- login / sign up -->
+ <section id="vAuth" class="mp-auth" hidden>
+  <h1>Merchant account</h1>
+  <p class="sub">Log in to book deliveries, or sign up to become a CHOLVO merchant.</p>
+  <div class="tabs"><button type="button" id="tabLogin" aria-pressed="true">Log in</button><button type="button" id="tabSignup" aria-pressed="false">Sign up</button></div>
+
+  <form id="loginForm" class="mp-form">
+   <div><label for="lPhone">Mobile number</label><input id="lPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX" required></div>
+   <div><label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+   <p class="mp-ok" id="loginOk" role="status"></p>
+   <p class="mp-err" id="loginErr" role="alert"></p>
+   <button class="btn b-or">Log in</button>
+   <button type="button" class="mp-link" id="forgot">Forgot password?</button>
+  </form>
+
+  <form id="signupForm" class="mp-form" hidden>
+   <div><label for="sBiz">Business name</label><input id="sBiz" maxlength="120" autocomplete="organization" required></div>
+   <div class="mp-2"><div><label for="sFirst">Owner first name</label><input id="sFirst" maxlength="80" autocomplete="given-name" required></div>
+    <div><label for="sLast">Owner last name</label><input id="sLast" maxlength="80" autocomplete="family-name" required></div></div>
+   <div><label for="sType">Business type</label><select id="sType" required><option value="">Choose…</option><option>Shop</option><option>Online Shop</option><option>Restaurant</option><option>Cloud Kitchen</option><option>Pharmacy</option><option value="FoodCart">Food cart</option><option>Rental</option></select></div>
+   <div><label for="sPhone">Mobile number</label><input id="sPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX" required><p class="hint">You will log in with this number.</p></div>
+   <div><label for="sEmail">Email (optional)</label><input id="sEmail" type="email" maxlength="120" autocomplete="email"></div>
+   <div class="mp-2"><div><label for="sPass">Create a password</label><input id="sPass" type="password" minlength="6" maxlength="128" autocomplete="new-password" required><p class="hint">At least 6 characters.</p></div>
+    <div><label for="sPass2">Repeat password</label><input id="sPass2" type="password" minlength="6" maxlength="128" autocomplete="new-password" required></div></div>
+   <label class="mp-check"><input id="sAgree" type="checkbox" required><span>I agree to the <a href="/#rules" target="_blank">vendor rules</a></span></label>
+   <p class="mp-err" id="signupErr" role="alert"></p>
+   <button class="btn b-or">Sign up</button>
+  </form>
+ </section>
+
+ <!-- forgot password: ask, get the OTP from CHOLVO, set a new password -->
+ <section id="vForgot" class="mp-auth" hidden>
+  <button type="button" class="mp-link" id="fBack">← Log in</button>
+  <h1>Reset password</h1>
+  <form id="askForm" class="mp-form">
+   <p>Enter your registered number. CHOLVO will give you an OTP.</p>
+   <div><label for="fPhone">Mobile number</label><input id="fPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX" required></div>
+   <p class="mp-err" id="askErr" role="alert"></p>
+   <button class="btn b-or">Request OTP</button>
+  </form>
+  <form id="otpForm" class="mp-form" hidden>
+   <div class="mp-note"><p>Request sent for <span id="fNum"></span>. Contact CHOLVO to get your OTP.</p><p class="bn" lang="bn">OTP পেতে Cholvo-র সাথে যোগাযোগ করুন।</p></div>
+   <div class="mp-acts mp-flat"><a class="btn b-nv" id="fWa" target="_blank" rel="noopener">WhatsApp CHOLVO</a><a class="btn b-nv" href="tel:+8801615546040">Call CHOLVO</a></div>
+   <div><label for="fOtp">OTP (6 digits)</label><input id="fOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></div>
+   <div class="mp-2"><div><label for="fPass">New password</label><input id="fPass" type="password" minlength="6" maxlength="128" autocomplete="new-password" required><p class="hint">At least 6 characters.</p></div>
+    <div><label for="fPass2">Repeat password</label><input id="fPass2" type="password" minlength="6" maxlength="128" autocomplete="new-password" required></div></div>
+   <p class="mp-err" id="otpErr" role="alert"></p>
+   <button class="btn b-or">Change password</button>
+   <button type="button" class="mp-link" id="fAgain">Request a new OTP</button>
+  </form>
+ </section>
+
+ <!-- waiting / rejected / blocked -->
+ <section id="vStatus" class="mp-auth" hidden aria-live="polite">
+  <h1 id="stTitle"></h1><p id="stText"></p><p id="stBn" class="bn" lang="bn"></p>
+  <div class="mp-acts"><button type="button" class="btn b-or" id="stAct" hidden></button><a class="btn b-nv" href="https://wa.me/8801615546040" target="_blank" rel="noopener">WhatsApp CHOLVO</a></div>
+ </section>
+
+ <!-- home of an approved merchant -->
+ <section id="vHome" hidden>
+  <div class="mp-top"><div><h1>My deliveries</h1><p class="sub">Your latest 30 bookings.</p></div><button type="button" class="btn b-or" data-book>Book delivery</button></div>
+  <div id="list"></div>
+ </section>
+
+ <!-- booking -->
+ <section id="vBook" hidden>
+  <button type="button" class="mp-link" data-home>← My deliveries</button>
+  <h1>Book a delivery</h1>
+  <p class="sub">We currently deliver from Chattogram City to Chattogram City.</p>
+  <form id="bookForm" class="pc">
+   <div class="pc-form">
+    <fieldset class="pc-sec"><legend>Pickup details</legend>
+     <div class="mp-2"><div><label for="pName">Business or sender name</label><input id="pName" maxlength="120" required></div>
+      <div><label for="pPhone">Pickup phone</label><input id="pPhone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" required></div>
+      <div><label for="pCity">City</label><select id="pCity"><option>Chattogram City</option></select></div>
+      <div><label for="pArea">Area</label><input id="pArea" maxlength="60" placeholder="e.g. Agrabad" required></div></div>
+     <div><label for="pAddr">Pickup address</label><textarea id="pAddr" rows="2" maxlength="200" placeholder="House, road, landmark" required></textarea></div>
+    </fieldset>
+    <fieldset class="pc-sec"><legend>Delivery details</legend>
+     <div class="pc-opts mp-opts" role="radiogroup" aria-label="Where to deliver">
+      <label class="opt"><input type="radio" name="delivery" value="home" checked><span class="oc"><span><b>Home delivery</b><small>To the customer's door</small></span><em id="eHome"></em></span></label>
+      <label class="opt"><input type="radio" name="delivery" value="point"><span class="oc"><span><b>Point delivery</b><small>Customer collects from CHOLVO hub</small></span><em id="ePoint"></em></span></label></div>
+     <div class="mp-2"><div><label for="cName">Customer name</label><input id="cName" maxlength="120" required></div>
+      <div><label for="cPhone">Customer phone</label><input id="cPhone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" required></div></div>
+     <div id="dropBox"><div class="mp-2"><div><label for="dCity">City</label><select id="dCity"><option>Chattogram City</option></select></div>
+      <div><label for="dArea">Area</label><input id="dArea" maxlength="60" placeholder="e.g. GEC" required></div></div>
+      <div><label for="dAddr">Delivery address</label><textarea id="dAddr" rows="2" maxlength="200" placeholder="House, road, landmark" required></textarea></div></div>
+     <p id="hubNote" class="mp-note" hidden>Hub: CDA Market, Kazir Dewri Circle, Chattogram.</p>
+    </fieldset>
+    <fieldset class="pc-sec"><legend>Order details</legend>
+     <div class="mp-2"><div><label for="oProduct">Product</label><input id="oProduct" maxlength="200" placeholder="e.g. 2 T-shirts" required></div>
+      <div><label for="oType">Parcel type</label><select id="oType"><option value="Parcel">Regular parcel</option><option value="Document">Documents</option><option>Book</option></select></div>
+      <div><label for="oWeight">Weight with packaging (kg)</label><input id="oWeight" type="number" inputmode="decimal" min="0.5" max="600" step="any" value="0.5" required></div>
+      <div><label for="oCod">Cash to collect from customer (৳)</label><input id="oCod" type="number" inputmode="numeric" min="0" max="10000000" step="1" placeholder="0"></div></div>
+     <div class="pc-opts mp-opts" role="radiogroup" aria-label="Service">
+      <label class="opt"><input type="radio" name="service" value="regular" checked><span class="oc"><span><b>Regular</b><small>Standard delivery</small></span><em id="eReg"></em></span></label>
+      <label class="opt"><input type="radio" name="service" value="express"><span class="oc"><span><b>Express</b><small>Same day, home delivery only</small></span><em id="eExp"></em></span></label></div>
+     <div class="mp-2"><div><label for="oLater">Pickup time (optional)</label><input id="oLater" type="datetime-local"></div>
+      <div><label for="oNote">Note (optional)</label><input id="oNote" maxlength="300" placeholder="e.g. Fragile"></div></div>
+    </fieldset>
+   </div>
+   <aside class="pc-card" aria-label="Delivery charge">
+    <p class="lbl">Total charge</p><p class="big" id="total" aria-live="polite"></p><p class="rt">Inside Chattogram City</p>
+    <dl><div><dt>Delivery charge</dt><dd id="rDel"></dd></div><div id="rCodW" hidden><dt>COD charge (1%)</dt><dd id="rCod"></dd></div><div id="rGetW" hidden><dt>You receive</dt><dd id="rGet"></dd></div></dl>
+    <p class="mp-err" id="bookErr" role="alert"></p>
+    <button class="btn b-or">Confirm booking</button>
+   </aside>
+  </form>
+ </section>
+
+ <section id="vDone" class="mp-auth" hidden>
+  <h1>Delivery booked</h1>
+  <p>Your tracking number</p><p class="mp-tn" id="doneTn"></p>
+  <p id="doneTxt"></p>
+  <div class="mp-acts"><button type="button" class="btn b-or" data-book>Book another</button><button type="button" class="btn b-nv" data-home>My deliveries</button></div>
+ </section>
+</main>
+
+<script src="/env.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="/pricing.js"></script>
+<script src="/merchant/merchant.js"></script>
+</body>
+</html>

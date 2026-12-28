@@ -1,0 +1,44 @@
+/* Merchant login + booking page. Colours, buttons, .pc and .opt come from /cholvo.css */
+.mp{background:var(--mist);min-height:100vh}
+.mp main{padding-top:32px;padding-bottom:72px}
+.mp main section{padding:0;background:none}
+.mp h1{font-size:clamp(1.6rem,4vw,2.1rem);font-weight:800;color:var(--navy);line-height:1.2;margin-bottom:8px}
+.mp .sub{margin-bottom:22px}
+.mp-load{padding:60px 0;text-align:center;color:#4B5B77}
+.mp-user{margin-left:auto;display:flex;align-items:center;gap:14px;min-width:0}
+.mp-user b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--navy)}
+.mp-link{border:0;background:none;padding:10px 0;font-weight:600;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.mp main .mp-auth{max-width:540px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,36px)}
+.mp .tabs{margin:0 0 20px}
+.mp .tabs button[aria-pressed=true]{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.mp-form{display:grid;gap:16px}
+.mp-form .hint a,.mp-check a{text-decoration:underline;color:var(--navy)}
+.mp-2{display:grid;gap:16px}
+.mp-2>div{min-width:0}
+@media(min-width:600px){.mp-2{grid-template-columns:1fr 1fr}}
+.mp-check{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:0}
+.mp-check input{width:20px;height:20px;min-height:0;flex:none;margin:1px 0 0}
+.mp-err{color:#B3261E;font-weight:600}
+.mp-ok{color:#1B6B2F;font-weight:600}
+.mp-flat{margin-top:0}
+.mp-form .mp-link{justify-self:start}
+.mp-ok:empty,.mp-err:empty{display:none}
+.mp .btn:disabled{opacity:.6;cursor:wait}
+.mp-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.mp .bn{font-family:"Hind Siliguri",Outfit,sans-serif;margin-top:8px;color:#4B5B77}
+.mp-top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start}
+.mp-item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:10px;display:grid;gap:6px}
+.mp-item div{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between}
+.mp-item b{color:var(--navy)}
+.mp-item p{color:#4B5B77;overflow-wrap:anywhere}
+.mp-st{font-weight:700;color:var(--navy)}.mp-st.ok{color:#1B6B2F}.mp-st.no{color:#B3261E}
+.mp-empty{background:#fff;border:1px dashed var(--line);border-radius:16px;padding:36px 20px;text-align:center;color:#4B5B77}
+.mp fieldset{border:0;padding:0;margin:0 0 30px;min-width:0;display:grid;gap:16px}
+.mp fieldset:last-child{margin-bottom:0}
+.mp legend{font-size:1.2rem;font-weight:700;color:var(--navy);padding:0;margin-bottom:14px}
+.mp #dropBox{display:grid;gap:16px}
+.mp-opts{display:grid;gap:10px}
+@media(min-width:600px){.mp-opts{grid-template-columns:1fr 1fr}}
+.mp-note{background:var(--mist);border-radius:12px;padding:12px 14px;color:var(--navy);font-weight:600}
+.mp .pc-card .mp-err{color:#FFC9C4;margin-bottom:12px}
+.mp-tn{font-size:2rem;font-weight:800;color:var(--orange);letter-spacing:.02em;margin-bottom:12px;user-select:all}

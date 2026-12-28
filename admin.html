@@ -138,7 +138,7 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
    <div class="card"><div class="acts"><button id="lockNums">Lock existing numbers (run once)</button></div><p class="hint">One mobile number can register only once. Press this once after publishing the new rules, so numbers that registered earlier are also blocked from registering again.</p></div>
    <div id="rlist"></div></div>
   <div id="merchV" hidden><div id="mlist"></div></div>
-  <div id="resV" hidden><p class="hint" style="margin:0 0 10px">A merchant who forgot the password asks here. Call or message the merchant to confirm it is really them, then press Approve. After approval the merchant sets a new password in the app (valid for 24 hours).</p><div id="resList"></div></div>
+  <div id="resV" hidden><p class="hint" style="margin:0 0 10px">A merchant who forgot the password asks here. Call or message the merchant to confirm it is really them, then press Approve. Website requests: press Give OTP and send the code only to the registered number. The merchant enters it on the website with a new password (24 hours, 5 tries). App requests need no OTP.</p><div id="resList"></div></div>
   <div id="rdV" hidden>
    <div class="card"><b>Add rider</b>
     <form id="rf" style="display:grid;gap:10px;margin-top:10px">
@@ -225,6 +225,7 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
 
 <script src="env.js"></script>
 <script src="banner-view.js"></script>
+<script src="pricing.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -238,7 +239,7 @@ firebase.initializeApp(CFG);
 const auth=firebase.auth(),db=firebase.firestore(),TS=firebase.firestore.FieldValue.serverTimestamp();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3000)};
-const LABEL={vendor:'Vendor',name:'Name',phone:'Phone',pickup:'Pickup',drop:'Deliver to',customerName:'Customer name',customerPhone:'Customer phone',addr:'Address',product:'Product',from:'Collect from',ptype:'Parcel type',cod:'COD (৳)',date:'Order date',later:'Scheduled',riderName:'Rider',riderPhone:'Rider phone',cancelledBy:'Cancelled by'};
+const LABEL={vendor:'Vendor',name:'Name',phone:'Phone',pickup:'Pickup',drop:'Deliver to',customerName:'Customer name',customerPhone:'Customer phone',addr:'Address',product:'Product',from:'Collect from',ptype:'Parcel type',cod:'COD (৳)',date:'Order date',later:'Scheduled',weight:'Weight (kg)',service:'Service',delivery:'Delivery',codFee:'COD charge (৳)',note:'Note',riderName:'Rider',riderPhone:'Rider phone',cancelledBy:'Cancelled by'};
 let orders=[],riders=[];
 
 ALL.forEach(s=>$('#fs').insertAdjacentHTML('beforeend',`<option>${s}</option>`));
@@ -428,8 +429,12 @@ function drawOrders(){
   <small style="color:#6B7A94">${o.type==='order'?'Order anything':'Parcel booking'} · ${esc(when)}${(o.hasVoice||o.photoCount)?` · <b style="color:#F58220">${o.hasVoice?'🎤 voice':''}${o.hasVoice&&o.photoCount?' + ':''}${o.photoCount?'📷 '+esc(o.photoCount)+' photo'+(o.photoCount>1?'s':''):''} in Telegram</b>`:''}</small>
   <div class="kv">${kv}</div>
   <div class="acts">${ALL.map(s=>`<button class="${s===o.status?'cur':''}${s==='Cancelled'?' cancel':''}" data-tn="${esc(o.tn)}" data-s="${s}">${s}</button>`).join('')}</div>
-  ${riderBox(o)}${o.status==='Delivered'?`<div class="acts" style="margin-top:8px"><button data-proof="${esc(o.tn)}">📷 Delivery photo</button></div><div id="pf-${esc(o.tn)}"></div>`:''}</div>`}).join('')}
+  ${rateWarn(o)}${riderBox(o)}${o.status==='Delivered'?`<div class="acts" style="margin-top:8px"><button data-proof="${esc(o.tn)}">📷 Delivery photo</button></div><div id="pf-${esc(o.tn)}"></div>`:''}</div>`}).join('')}
 const rpUpd=tn=>{const g=id=>{const el=document.getElementById(id+tn),v=el&&el.value.trim();return v!==''&&v!==undefined&&v!==null&&Number(v)>=0?Number(v):undefined};const u={},rp=g('rp-'),mp=g('mp-');if(rp!==undefined)u.riderPay=rp;if(mp!==undefined)u.merchantPay=mp;return u};
+// Website bookings carry the charge the merchant saw. Warn if a new booking's figure is not our own rate.
+const rateWarn=o=>{if(o.status!=='Order Received'||o.weight===undefined||o.deliveryCharge===undefined)return '';
+ const c=CholvoCalc.charge(true,o.weight,o.service,o.delivery);
+ return c===o.deliveryCharge?'':`<p class="hint" style="color:#B3261E"><b>Check the delivery charge:</b> booked with ৳${esc(o.deliveryCharge)}, the current rate is ৳${esc(c)}.</p>`};
 function payBox(o){
   const parcel=o.type!=='food';
   return `<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label style="font-size:12px;color:#6B7A94">Pay to merchant ৳ (rider pays the shop)<input id="mp-${esc(o.tn)}" type="number" min="0" step="1" value="${o.merchantPay!==undefined?esc(o.merchantPay):''}" placeholder="0" style="width:100%"></label><label style="font-size:12px;color:#6B7A94">Rider pay ৳<input id="rp-${esc(o.tn)}" type="number" min="0" step="1" value="${o.riderPay!==undefined?esc(o.riderPay):''}" placeholder="default" style="width:100%"></label>${parcel?`<label style="font-size:12px;color:#6B7A94">Delivery charge ৳ (customer/merchant sees)<input id="dc-${esc(o.tn)}" type="number" min="0" step="1" value="${o.deliveryCharge!==undefined?esc(o.deliveryCharge):''}" style="width:100%"></label>`:''}</div><div class="acts"><button data-sp="${esc(o.tn)}">Save charges</button></div>`}
@@ -516,7 +521,9 @@ async function loadResets(){
  $('#resList').innerHTML='<p class="msg">Loading…</p>';
  try{const [rs,ms]=await Promise.all([db.collection('passwordResets').orderBy('createdAt','desc').limit(100).get(),db.collection('merchants').get()]);
   const byPhone={};ms.docs.forEach(d=>{const m=d.data();if(m.phone)byPhone[m.phone]={uid:d.id,...m}});
-  resets=rs.docs.map(d=>({id:d.id,...d.data(),merchant:byPhone[d.data().phone]||null}));drawResets()}
+  const codes={};
+  if(rs.docs.some(d=>d.data().otp))(await db.collection('passwordOtps').get()).docs.forEach(d=>{codes[d.id]=d.data()});
+  resets=rs.docs.map(d=>({id:d.id,...d.data(),merchant:byPhone[d.data().phone]||null,code:codes[d.id]||null}));drawResets()}
  catch(err){$('#resList').innerHTML='<p class="msg">Could not load. Publish the latest Firestore rules first.</p>'}}
 function drawResets(){
  if(!resets.length){$('#resList').innerHTML='<p class="msg">No password reset requests.</p>';return}
@@ -526,26 +533,29 @@ function drawResets(){
   const when=r.createdAt?r.createdAt.toDate().toLocaleString():'';
   const m=r.merchant;
   const acts=r.status==='pending'
-   ?(m&&!m.blocked?`<div class="acts" style="margin-top:10px"><button class="btn" data-rsa="${r.id}">Approve</button><button data-rsr="${r.id}">Reject</button></div>`
+   ?(m&&!m.blocked?`<div class="acts" style="margin-top:10px"><button class="btn" data-rsa="${r.id}">${r.otp?'Give OTP':'Approve'}</button><button data-rsr="${r.id}">Reject</button></div>`
      :`<p class="hint">${m?'This merchant is blocked.':'No merchant account has this number (maybe the registration is not approved yet).'}</p><div class="acts" style="margin-top:10px"><button data-rsr="${r.id}">Reject</button></div>`)
-   :`<div class="acts" style="margin-top:10px"><button data-rsd="${r.id}">Delete</button></div>`;
-  const st={pending:'Waiting for approval',approved:'Approved - merchant can set password',used:'Password changed',rejected:'Rejected'}[r.status]||r.status;
+   :`${r.status==='approved'&&r.code?`<div class="kv"><span>OTP</span><b style="font-size:1.5rem;letter-spacing:.12em">${esc(r.code.code)}</b></div><div class="acts" style="margin-top:8px"><a class="btn" style="text-align:center;text-decoration:none;color:#fff" target="_blank" rel="noopener" href="https://wa.me/88${esc(r.phone)}?text=${encodeURIComponent('Cholvo password reset OTP: '+r.code.code+'. Do not share it with anyone.')}">Send on WhatsApp</a></div><p class="hint">Give this only to ${esc(r.phone)}.${Number(r.code.tries)>=5?' <b style="color:#B3261E">Locked after 5 wrong tries. The merchant must ask for a new OTP.</b>':''}</p>`:''}<div class="acts" style="margin-top:10px"><button data-rsd="${r.id}">Delete</button></div>`;
+  const st={pending:r.otp?'Wants an OTP':'Waiting for approval',approved:r.otp?'OTP ready':'Approved - merchant can set password',used:'Password changed',rejected:'Rejected'}[r.status]||r.status;
   return `<div class="card"><div class="head"><span class="tn">${esc(r.phone)}</span><span class="stat ${r.status==='used'?'Delivered':''}">${esc(st)}</span></div>${m&&m.businessName?`<small style="color:#6B7A94">${esc(m.businessName)}</small><br>`:''}<small style="color:#6B7A94">${esc(when)}</small>${acts}</div>`}).join('')}
 $('#resList').onclick=async e=>{
  const a=e.target.closest('button[data-rsa]'),j=e.target.closest('button[data-rsr]'),d=e.target.closest('button[data-rsd]');
  const b=a||j||d;if(!b)return;
  const id=(a&&a.dataset.rsa)||(j&&j.dataset.rsr)||(d&&d.dataset.rsd),r=resets.find(x=>x.id===id);if(!r)return;
  if(d){if(!confirm('Delete this request?'))return;b.disabled=true;
-  try{await db.doc('passwordResets/'+id).delete();resets=resets.filter(x=>x.id!==id);drawResets();toast('Deleted')}catch(err){b.disabled=false;toast('Could not delete.')}return}
- if(a&&!confirm('Approve password reset for '+r.phone+(r.merchant&&r.merchant.businessName?' ('+r.merchant.businessName+')':'')+'?\n\nOnly approve if you are sure it is the real merchant.'))return;
+  try{const bt=db.batch();bt.delete(db.doc('passwordResets/'+id));bt.delete(db.doc('passwordOtps/'+id));await bt.commit();resets=resets.filter(x=>x.id!==id);drawResets();toast('Deleted')}catch(err){b.disabled=false;toast('Could not delete.')}return}
+ if(a&&!confirm((r.otp?'Create a password reset OTP for ':'Approve password reset for ')+r.phone+(r.merchant&&r.merchant.businessName?' ('+r.merchant.businessName+')':'')+(r.otp?'?\n\nSend the OTP only to this registered number.':'?\n\nOnly approve if you are sure it is the real merchant.')))return;
  if(j&&!confirm('Reject this request?'))return;
  b.disabled=true;
- try{await db.doc('passwordResets/'+id).update({status:a?'approved':'rejected',decidedAt:TS});toast(a?'Approved. The merchant can now set a new password.':'Rejected');loadResets()}
+ try{const bt=db.batch();bt.update(db.doc('passwordResets/'+id),{status:a?'approved':'rejected',decidedAt:TS});
+  if(a&&r.otp)bt.set(db.doc('passwordOtps/'+id),{code:randPass(),tries:0,createdAt:TS});   // randPass = random 6 digits
+  await bt.commit();toast(a?(r.otp?'OTP ready. Send it to the merchant.':'Approved. The merchant can now set a new password.'):'Rejected');loadResets()}
  catch(err){b.disabled=false;toast('Could not update.')}};
 
 // ===== Merchant registration requests =====
 const RLABEL={businessName:'Business',ownerFirst:'Owner first name',ownerLast:'Owner last name',businessType:'Type',branches:'Branches',email:'Email',mobile:'Mobile',businessPhone:'Business phone'};
 const randPass=()=>{const n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)};
+const merchantDoc=r=>({phone:r.mobile,businessName:r.businessName,ownerFirst:r.ownerFirst||'',ownerLast:r.ownerLast||'',businessType:r.businessType||'',branches:r.branches||1,email:r.email||'',businessPhone:r.businessPhone||r.mobile,blocked:false,createdAt:TS});
 let reqs=[];
 async function loadRequests(){
  $('#rlist').innerHTML='<p class="msg">Loading requests…</p>';
@@ -559,7 +569,7 @@ function drawRequests(){
  $('#rlist').innerHTML=list.map(r=>{
   const when=r.createdAt?r.createdAt.toDate().toLocaleString():'';
   const kv=Object.keys(RLABEL).filter(k=>r[k]!==undefined&&r[k]!=='').map(k=>`<span>${RLABEL[k]}</span><span>${esc(r[k])}</span>`).join('');
-  const acts=r.status==='pending'?`<div class="pw"><input id="pw-${r.id}" value="${randPass()}" minlength="6" aria-label="Password for this merchant"><button class="btn" data-ap="${r.id}">Approve</button></div><div class="acts" style="margin-top:8px"><button data-rj="${r.id}">Reject</button></div><p class="hint">Login phone = mobile number above. Edit the password if you like (min 6 characters), then press Approve.</p>`:(r.status==='rejected'?`<div class="acts" style="margin-top:8px"><button data-rd="${r.id}">Delete (frees this number to register again)</button></div>`:'');
+  const acts=r.status==='pending'&&r.authUid?`<div class="acts" style="margin-top:10px"><button class="btn" data-apw="${r.id}">Approve</button><button data-rj="${r.id}">Reject</button></div><p class="hint">Signed up on the website with their own password. Call the number to confirm it is really them, then press Approve. They can log in at once.</p>`:r.status==='pending'?`<div class="pw"><input id="pw-${r.id}" value="${randPass()}" minlength="6" aria-label="Password for this merchant"><button class="btn" data-ap="${r.id}">Approve</button></div><div class="acts" style="margin-top:8px"><button data-rj="${r.id}">Reject</button></div><p class="hint">Login phone = mobile number above. Edit the password if you like (min 6 characters), then press Approve.</p>`:(r.status==='rejected'?`<div class="acts" style="margin-top:8px"><button data-rd="${r.id}">Delete (frees this number to register again)</button></div>`:'');
   return `<div class="card"><div class="head"><span class="tn">${esc(r.businessName)}</span><span class="stat ${r.status==='approved'?'Delivered':''}">${esc(r.status)}</span></div><small style="color:#6B7A94">${esc(when)}</small><div class="kv">${kv}</div>${acts}</div>`}).join('')}
 $('#rlist').onclick=async e=>{
  const ap=e.target.closest('button[data-ap]'),rj=e.target.closest('button[data-rj]'),rd=e.target.closest('button[data-rd]');
@@ -569,6 +579,12 @@ $('#rlist').onclick=async e=>{
  if(rj){if(!confirm('Reject this registration?'))return;rj.disabled=true;
   try{await db.doc('merchantRequests/'+rj.dataset.rj).update({status:'rejected'});const r=reqs.find(x=>x.id===rj.dataset.rj);if(r)r.status='rejected';drawRequests();toast('Rejected')}
   catch(err){rj.disabled=false;toast('Could not update.')}return}
+ const aw=e.target.closest('button[data-apw]');
+ if(aw){const r=reqs.find(x=>x.id===aw.dataset.apw);if(!r||!confirm('Approve '+r.businessName+' ('+r.mobile+')?'))return;aw.disabled=true;
+  try{const bt=db.batch();   // the login already exists, so approval only creates the merchant record
+   bt.set(db.doc('merchants/'+r.authUid),merchantDoc(r));bt.update(db.doc('merchantRequests/'+r.id),{status:'approved',merchantUid:r.authUid});
+   await bt.commit();r.status='approved';drawRequests();toast('Approved. '+r.mobile+' can log in now.')}
+  catch(err){aw.disabled=false;toast('Could not approve. Try again.')}return}
  if(!ap)return;
  const id=ap.dataset.ap,r=reqs.find(x=>x.id===id),pass=$('#pw-'+id).value.trim();
  if(pass.length<6){toast('Password must be at least 6 characters.');return}
@@ -578,7 +594,7 @@ $('#rlist').onclick=async e=>{
   const sec=firebase.apps.find(x=>x.name==='sec')||firebase.initializeApp(CFG,'sec'),sa=firebase.auth(sec);
   const c=await sa.createUserWithEmailAndPassword(r.mobile+'@cholvo.app',pass);
   const uid=c.user.uid;await sa.signOut();
-  await db.doc('merchants/'+uid).set({phone:r.mobile,businessName:r.businessName,ownerFirst:r.ownerFirst||'',ownerLast:r.ownerLast||'',businessType:r.businessType||'',branches:r.branches||1,email:r.email||'',businessPhone:r.businessPhone||r.mobile,blocked:false,createdAt:TS});
+  await db.doc('merchants/'+uid).set(merchantDoc(r));
   await db.doc('merchantRequests/'+id).update({status:'approved',merchantUid:uid});
   r.status='approved';drawRequests();
   const box=$('#credBox');box.hidden=false;

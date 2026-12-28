@@ -4,6 +4,8 @@
 // the admin approves it in admin.html, and only then does this function accept the new password:
 //   1. the request must exist, be "approved", not used yet, and approved less than 24 hours ago
 //   2. the merchant account for that phone must exist and not be blocked
+//      A request made on the website (otp == true) also needs the 6-digit code the admin gave the merchant
+//      (body "otp", checked against passwordOtps/{rid}, 5 tries).
 //   3. the request is marked "used" first (atomic, so it works only once), then the password is changed
 //
 // Secrets (Cloudflare Pages > Settings > Variables and Secrets) - never put these in the repo:
@@ -25,6 +27,7 @@ const fail = (code, status) => json({ ok: false, code }, status);
 const RID = /^[A-Za-z0-9]{32}$/;
 const PHONE = /^01[0-9]{9}$/;
 const VALID_MS = 24 * 60 * 60 * 1000; // an approval is valid for 24 hours
+const MAX_TRIES = 5; // wrong codes allowed for one request
 const MIN_PW = 6, MAX_PW = 128;
 
 // Same hosts that env.js / media.js treat as staging. Everything else (cholvo.pages.dev) is live.
@@ -47,6 +50,7 @@ export async function onRequestPost({ request, env }) {
     let body;
     try { body = await request.json(); } catch (_) { return fail('bad_request', 400); }
     const rid = String((body && body.rid) || '');
+    const otp = String((body && body.otp) || '').trim();
     const password = typeof (body && body.password) === 'string' ? body.password : '';
     if (!RID.test(rid)) return fail('bad_request', 400);
     if (password.length < MIN_PW) return fail('weak_password', 400);
@@ -84,6 +88,25 @@ export async function onRequestPost({ request, env }) {
     const m = (await md.json()).fields || {};
     if (!m.blocked || m.blocked.booleanValue !== false) return fail('blocked', 403);
 
+    // 2b. website request: check the code. The try is counted BEFORE comparing (atomic), so parallel guesses cannot pass the limit.
+    const otpUrl = fs + 'passwordOtps/' + rid;
+    const needOtp = !!(f.otp && f.otp.booleanValue);
+    if (needOtp) {
+      if (!/^[0-9]{6}$/.test(otp)) return fail('otp_wrong', 403);
+      const or = await fetch(otpUrl, { headers: auth });
+      if (or.status === 404) return fail('not_approved', 403);
+      if (!or.ok) throw new Error('otp read');
+      const od = await or.json(), of = od.fields || {};
+      const tries = Number((of.tries && of.tries.integerValue) || 0);
+      if (tries >= MAX_TRIES) return fail('otp_locked', 403);
+      const cnt = await fetch(otpUrl + '?updateMask.fieldPaths=tries&currentDocument.updateTime=' + encodeURIComponent(od.updateTime), {
+        method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { tries: { integerValue: String(tries + 1) } } }),
+      });
+      if (!cnt.ok) return fail('busy', 409);
+      if (!of.code || of.code.stringValue !== otp) return fail(tries + 1 >= MAX_TRIES ? 'otp_locked' : 'otp_wrong', 403);
+    }
+
     // 3. claim the request (fails if somebody else used it a moment ago), then change the password
     const docUrl = fs + 'passwordResets/' + rid;
     const nowIso = new Date().toISOString();
@@ -106,6 +129,7 @@ export async function onRequestPost({ request, env }) {
       if (/WEAK_PASSWORD/.test(msg)) return fail('weak_password', 400);
       throw new Error('update');
     }
+    if (needOtp) await fetch(otpUrl, { method: 'DELETE', headers: auth }).catch(() => {});
     return json({ ok: true });
   } catch (e) {
     if (claimed && token) await undoClaim(claimed, token).catch(() => {});

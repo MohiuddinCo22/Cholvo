@@ -1,12 +1,8 @@
-/* CHOLVO delivery charge calculator (rates are defined in RATES below). */
+/* CHOLVO delivery charge calculator (rates are defined in pricing.js). */
 (() => {
   const $ = s => document.querySelector(s), form = $('#calcForm'); if (!form) return;
   const DISTRICTS = ['Bagerhat','Bandarban','Barguna','Barishal','Bhola','Bogura','Brahmanbaria','Chandpur','Chapainawabganj','Chattogram District','Chuadanga',"Cox's Bazar",'Cumilla','Dhaka District','Dinajpur','Faridpur','Feni','Gaibandha','Gazipur','Gopalganj','Habiganj','Jamalpur','Jashore','Jhalokathi','Jhenaidah','Joypurhat','Khagrachhari','Khulna','Kishoreganj','Kurigram','Kushtia','Lakshmipur','Lalmonirhat','Madaripur','Magura','Manikganj','Meherpur','Moulvibazar','Munshiganj','Mymensingh','Naogaon','Narail','Narayanganj','Narsingdi','Natore','Netrokona','Nilphamari','Noakhali','Pabna','Panchagarh','Patuakhali','Pirojpur','Rajbari','Rajshahi','Rangamati','Rangpur','Satkhira','Shariatpur','Sherpur','Sirajganj','Sunamganj','Sylhet','Tangail','Thakurgaon'];
-  const RATES = {
-    sameCity: { base: 65, firstExtra: 10, expressAdd: 45 },   // 0.5 kg regular home = 65, up to 1 kg +10, express home = 110
-    otherDistrict: { base: 115, firstExtra: 20 },             // 0.5 kg = 115, up to 1 kg = 135
-    perKgAfterFirst: 20, pointDiscount: 15, codPercent: 1, maxKg: 600
-  };
+  const { charge, RATES } = window.CholvoCalc; // rates live in pricing.js
   const opts = ['Chattogram City', 'Dhaka City', ...DISTRICTS].map(n => `<option>${n}</option>`).join('');
   const from = $('#from'), to = $('#to'), wt = $('#wt'), cod = $('#cod');
   from.innerHTML = to.innerHTML = opts;
@@ -15,12 +11,6 @@
   const setRadio = (name, v) => form.querySelector(`input[name=${name}][value=${v}]`).checked = true;
   const name = s => s.replace(/ (City|District)$/, '');
 
-  function charge(same, w, svc, del) {
-    const r = same ? RATES.sameCity : RATES.otherDistrict;
-    const regular = r.base + (w > .5 ? r.firstExtra : 0) + RATES.perKgAfterFirst * Math.ceil(Math.max(0, +(w - 1).toFixed(4)));
-    if (svc === 'express') return same && del === 'home' ? regular + RATES.sameCity.expressAdd : null;
-    return del === 'point' ? regular - RATES.pointDiscount : regular;
-  }
   const set = (id, v) => { $(id).textContent = v; };
 
   function update() {
@@ -51,6 +41,5 @@
   $('#wm').onclick = () => step(-1); $('#wp').onclick = () => step(1);
   $('#chips').onclick = e => { const b = e.target.closest('button'); if (b) { wt.value = b.dataset.w; update(); } };
   $('#swap').onclick = () => { [from.value, to.value] = [to.value, from.value]; update(); };
-  window.CholvoCalc = { charge, RATES };
   update();
 })();

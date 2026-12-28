@@ -136,13 +136,28 @@ service cloud.firestore {
 
     // Orders: guests and approved merchants create; admin manages; a merchant reads only own.
     match /orders/{tn} {
+      // Website booking by an approved merchant: weight, service and the delivery charge come together, or not at all.
+      // For now only Chattogram City to Chattogram City.
+      function pricedOk(d) {
+        return !d.keys().hasAny(['pickupCity', 'dropCity', 'weight', 'service', 'delivery', 'deliveryCharge', 'codFee'])
+          || (d.keys().hasAll(['pickupCity', 'dropCity', 'weight', 'service', 'delivery', 'deliveryCharge', 'codFee'])
+              && d['type'] == 'book' && d.merchantUid != null
+              && d.pickupCity == 'Chattogram City' && d.dropCity == 'Chattogram City'
+              && d.weight is number && d.weight >= 0.5 && d.weight <= 600
+              && d.service in ['regular', 'express'] && d.delivery in ['home', 'point']
+              && !(d.service == 'express' && d.delivery == 'point')
+              && d.deliveryCharge is number && d.deliveryCharge > 0 && d.deliveryCharge <= 20000
+              && d.codFee is number && d.codFee >= 0 && d.codFee <= 100000);
+      }
       function validOrder(d) {
         return d.keys().hasAll(['tn', 'type', 'status', 'merchantUid', 'createdAt'])
           && d.keys().hasOnly(['tn', 'type', 'status', 'merchantUid', 'createdAt',
                'vendor', 'phone', 'pickup', 'drop', 'customerName', 'customerPhone',
                'ptype', 'cod', 'date', 'later', 'name', 'addr', 'product', 'from',
                'hasVoice', 'photoCount',
-               'address', 'items', 'restaurant', 'restaurantName'])
+               'address', 'items', 'restaurant', 'restaurantName',
+               'pickupCity', 'dropCity', 'weight', 'service', 'delivery', 'deliveryCharge', 'codFee', 'note'])
+          && pricedOk(d) && okStr(d, 'note', 300)
           && validTn(tn)
           && d.tn == tn
           && d.status == 'Order Received'
@@ -277,7 +292,12 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/phoneIndex/$(id))
         && request.resource.data.keys().hasOnly(['businessName', 'ownerFirst', 'ownerLast',
              'businessType', 'branches', 'email', 'mobile', 'businessPhone', 'samePhone',
-             'agreed', 'status', 'createdAt'])
+             'agreed', 'status', 'createdAt', 'authUid'])
+        // Website sign-up: the merchant already chose a password, so the request names that login (its own, for this number).
+        // The login can do nothing until the admin approves it (approval creates merchants/{authUid}).
+        && (!('authUid' in request.resource.data)
+            || (request.auth != null && request.resource.data.authUid == request.auth.uid
+                && request.auth.token.email == request.resource.data.mobile + '@cholvo.app'))
         && request.resource.data.businessType in ['Shop', 'Restaurant', 'Cloud Kitchen', 'Online Shop', 'Pharmacy', 'FoodCart', 'Rental']
         && request.resource.data.mobile.matches('^01[0-9]{9}$')
         && request.resource.data.agreed == true
@@ -288,7 +308,9 @@ service cloud.firestore {
         && okStr(request.resource.data, 'email', 120)
         && okStr(request.resource.data, 'businessPhone', 30)
         && (!('branches' in request.resource.data) || request.resource.data.branches is number);
-      allow read, update, delete: if admin();
+      // the applicant may see only their own request (pending / rejected)
+      allow get: if admin() || (request.auth != null && resource.data.get('authUid', '') == request.auth.uid);
+      allow list, update, delete: if admin();
     }
 
     // Lets the registration form say "already existing". Guests can only check one number (get), never list them.
@@ -353,7 +375,9 @@ service cloud.firestore {
     // (server side), which only accepts an approved, unused, not-expired request.
     match /passwordResets/{rid} {
       allow create: if rid.matches('^[A-Za-z0-9]{32}$')
-        && request.resource.data.keys().hasOnly(['phone', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['phone', 'status', 'createdAt', 'otp'])
+        // otp == true: asked on the website, so /api/reset-password also wants the code the admin gives the merchant
+        && (!('otp' in request.resource.data) || request.resource.data.otp == true)
         && request.resource.data.status == 'pending'
         && request.resource.data.phone is string
         && request.resource.data.phone.matches('^01[0-9]{9}$')
@@ -367,6 +391,12 @@ service cloud.firestore {
         && request.resource.data.status in ['approved', 'rejected']
         && request.resource.data.decidedAt == request.time
         && resource.data.status == 'pending';
+    }
+
+    // The one-time code for a website password reset (same id as its request). Only the admin sees it;
+    // /api/reset-password checks it on the server and allows 5 tries.
+    match /passwordOtps/{rid} {
+      allow read, write: if admin();
     }
 
     // ---- Stores + menu: what a merchant publishes from the Merchant App (document id of the store = the merchant's uid) ----

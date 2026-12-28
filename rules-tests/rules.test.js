@@ -418,3 +418,43 @@ test('customer cannot create a foodOrder from the phone (fake 1 taka price)', ()
   assertFails(setDoc(doc(user('cust1'), 'foodOrders/f1'), food('cust1'))));
 test('guest cannot create a foodOrder', () =>
   assertFails(setDoc(doc(guest(), 'foodOrders/f2'), food('x'))));
+
+// ---- website merchants: sign up with own password, admin approves, priced booking
+const applicant = (uid, phone) => env.authenticatedContext(uid, { email: phone + '@cholvo.app' }).firestore();
+test('website sign-up: own login and own number only', async () => {
+  await assertSucceeds(register(applicant('w1', '01712345678'), '01712345678', { authUid: 'w1' }));
+  await assertFails(register(applicant('w1', '01712345678'), '01733333333', { authUid: 'w1' })); // another number
+  await assertFails(register(applicant('w1', '01733333333'), '01733333333', { authUid: 'w2' })); // another login
+  await assertFails(register(guest(), '01733333333', { authUid: 'w1' }));
+});
+test('applicant reads only own request, cannot approve it or create a merchant', async () => {
+  const a = applicant('w1', '01712345678');
+  await register(a, '01712345678', { authUid: 'w1' });
+  await assertSucceeds(getDoc(doc(a, 'merchantRequests/01712345678')));
+  await assertFails(getDoc(doc(applicant('w2', '01733333333'), 'merchantRequests/01712345678')));
+  await assertFails(updateDoc(doc(a, 'merchantRequests/01712345678'), { status: 'approved' }));
+  await assertFails(setDoc(doc(a, 'merchants/w1'), { blocked: false }));
+  await assertFails(book(a, 'CHV-WWWWWW', { merchantUid: 'w1', ...priced }));
+  await setDoc(doc(admin(), 'merchants/w1'), { blocked: false, phone: '01712345678' });
+  await assertSucceeds(book(a, 'CHV-WWWWWW', { merchantUid: 'w1', ...priced }));
+});
+const priced = { pickupCity: 'Chattogram City', dropCity: 'Chattogram City', weight: 1, service: 'regular', delivery: 'home', deliveryCharge: 75, codFee: 0, note: '' };
+test('priced booking: approved merchant, Chattogram City only, complete and sane fields', async () => {
+  const m = user('m1');
+  await assertSucceeds(book(m, 'CHV-PPPPPP', { merchantUid: 'm1', ...priced }));
+  await assertFails(book(guest(), 'CHV-PPPPP2', priced));
+  await assertFails(book(m, 'CHV-PPPPP3', { merchantUid: 'm1', ...priced, dropCity: 'Dhaka City' }));
+  await assertFails(book(m, 'CHV-PPPPP4', { merchantUid: 'm1', ...priced, deliveryCharge: 0 }));
+  await assertFails(book(m, 'CHV-PPPPP5', { merchantUid: 'm1', ...priced, service: 'express', delivery: 'point' }));
+  await assertFails(book(m, 'CHV-PPPPP6', { merchantUid: 'm1', deliveryCharge: 75 }));
+});
+
+test('website password reset: the OTP is visible to the admin only', async () => {
+  const rid = 'A'.repeat(32), g = guest();
+  await setDoc(doc(admin(), 'phoneIndex/01700000001'), { createdAt: serverTimestamp() });
+  await assertSucceeds(setDoc(doc(g, 'passwordResets/' + rid), { phone: '01700000001', status: 'pending', createdAt: serverTimestamp(), otp: true }));
+  await assertSucceeds(setDoc(doc(admin(), 'passwordOtps/' + rid), { code: '123456', tries: 0, createdAt: serverTimestamp() }));
+  await assertFails(getDoc(doc(g, 'passwordOtps/' + rid)));
+  await assertFails(getDoc(doc(user('m1'), 'passwordOtps/' + rid)));
+  await assertFails(setDoc(doc(g, 'passwordOtps/' + rid), { code: '000000', tries: 0 }));
+});
