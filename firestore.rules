@@ -144,8 +144,8 @@ service cloud.firestore {
               && d['type'] == 'book' && d.merchantUid != null
               && d.pickupCity == 'Chattogram City' && d.dropCity == 'Chattogram City'
               && d.weight is number && d.weight >= 0.5 && d.weight <= 600
-              && d.service in ['regular', 'express'] && d.delivery in ['home', 'point']
-              && !(d.service == 'express' && d.delivery == 'point')
+              && d['service'] in ['regular', 'express'] && d.delivery in ['home', 'point']
+              && !(d['service'] == 'express' && d.delivery == 'point')
               && d.deliveryCharge is number && d.deliveryCharge > 0 && d.deliveryCharge <= 20000
               && d.codFee is number && d.codFee >= 0 && d.codFee <= 100000);
       }
