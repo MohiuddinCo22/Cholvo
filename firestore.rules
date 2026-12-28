@@ -399,6 +399,21 @@ service cloud.firestore {
       allow read, write: if admin();
     }
 
+    // Merchant wallet: money CHOLVO paid a merchant ('paid') or got from a merchant ('received').
+    // Only the admin writes it. A merchant reads only their own entries.
+    match /merchantPayments/{pid} {
+      allow read: if admin() || (approvedMerchant() && resource.data.merchantUid == request.auth.uid);
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['merchantUid', 'amount', 'kind', 'method', 'note', 'createdAt'])
+        && request.resource.data.merchantUid is string && request.resource.data.merchantUid.size() > 0
+        && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
+        && request.resource.data.kind in ['paid', 'received']
+        && request.resource.data.method in ['cash', 'bkash', 'nagad', 'bank', 'adjustment']
+        && okStr(request.resource.data, 'note', 120)
+        && request.resource.data.createdAt == request.time;
+      allow delete: if admin();
+    }
+
     // ---- Stores + menu: what a merchant publishes from the Merchant App (document id of the store = the merchant's uid) ----
     // The public (customer food app / website) reads ACTIVE stores and their menu. Only the owning approved merchant edits
     // its own store and menu. `active` (listing on/off) is created true by the owner but can afterwards be changed by admin only;

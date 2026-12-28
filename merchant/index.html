@@ -80,15 +80,42 @@
   <div class="mp-acts"><button type="button" class="btn b-or" id="stAct" hidden></button><a class="btn b-nv" href="https://wa.me/8801615546040" target="_blank" rel="noopener">WhatsApp CHOLVO</a></div>
  </section>
 
- <!-- home of an approved merchant -->
+ <!-- home of an approved merchant: only this merchant's own data (also enforced by firestore.rules) -->
  <section id="vHome" hidden>
-  <div class="mp-top"><div><h1>My deliveries</h1><p class="sub">Your latest 30 bookings.</p></div><button type="button" class="btn b-or" data-book>Book delivery</button></div>
-  <div id="list"></div>
+  <div class="mp-top"><nav class="mp-nav" aria-label="Merchant"><button type="button" data-go="dash">Dashboard</button><button type="button" data-go="list">Deliveries</button><button type="button" data-go="wallet">Wallet</button><button type="button" data-go="report">Reports</button></nav><button type="button" class="btn b-or" data-book>Book delivery</button></div>
+  <p class="mp-empty" id="homeMsg">Loading…</p>
+  <div id="homeBody" hidden>
+   <div data-pane="dash">
+    <h1>Dashboard</h1>
+    <div class="mp-dash"><div class="mp-bal"><p id="dBalLbl"></p><b id="dBal"></b><small id="dComing"></small><button type="button" class="btn b-or" data-go="wallet">Open wallet</button></div>
+     <div class="mp-tiles" id="dTiles"></div></div>
+    <h2>Latest deliveries</h2><div id="dList"></div>
+   </div>
+   <div data-pane="list" hidden>
+    <h1>Deliveries</h1>
+    <div class="mp-bar"><input id="lq" type="search" placeholder="Tracking number, customer or phone" aria-label="Search deliveries"><div class="mp-chips" id="lChips"></div></div>
+    <div id="list"></div><button type="button" class="btn b-nv" id="lMore" hidden>Show more</button>
+   </div>
+   <div data-pane="wallet" hidden>
+    <h1>Wallet</h1>
+    <div class="mp-wal"><div class="mp-box"><p id="wLbl"></p><b class="mp-big" id="wBal"></b><dl class="mp-dl" id="wRows"></dl><p class="hint" id="wWait"></p></div>
+     <div class="mp-box"><h2>Payments</h2><div id="wPays"></div></div></div>
+   </div>
+   <div data-pane="report" hidden>
+    <h1>Reports</h1>
+    <div class="mp-bar mp-rf"><div><label for="rRange">Booked in</label><select id="rRange"><option value="today">Today</option><option value="7">Last 7 days</option><option value="month" selected>This month</option><option value="last">Last month</option><option value="all">All time</option><option value="custom">Choose dates</option></select></div>
+     <div data-custom hidden><label for="rFrom">From</label><input id="rFrom" type="date"></div><div data-custom hidden><label for="rTo">To</label><input id="rTo" type="date"></div>
+     <button type="button" class="btn b-nv" id="rCsv">Download for Excel</button></div>
+    <div class="mp-tiles" id="rTiles"></div>
+    <div class="mp-scroll" tabindex="0" role="region" aria-label="Report table"><table class="mp-table"><thead id="rHead"></thead><tbody id="rBody"></tbody><tfoot id="rFoot"></tfoot></table></div>
+    <p class="hint">Totals and “You receive” count delivered orders only.</p>
+   </div>
+  </div>
  </section>
 
  <!-- booking -->
  <section id="vBook" hidden>
-  <button type="button" class="mp-link" data-home>← My deliveries</button>
+  <button type="button" class="mp-link" data-go="dash">← Dashboard</button>
   <h1>Book a delivery</h1>
   <p class="sub">We currently deliver from Chattogram City to Chattogram City.</p>
   <form id="bookForm" class="pc">
@@ -136,7 +163,7 @@
   <h1>Delivery booked</h1>
   <p>Your tracking number</p><p class="mp-tn" id="doneTn"></p>
   <p id="doneTxt"></p>
-  <div class="mp-acts"><button type="button" class="btn b-or" data-book>Book another</button><button type="button" class="btn b-nv" data-home>My deliveries</button></div>
+  <div class="mp-acts"><button type="button" class="btn b-or" data-book>Book another</button><button type="button" class="btn b-nv" data-go="list">My deliveries</button></div>
  </section>
 </main>
 
@@ -145,6 +172,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="/pricing.js"></script>
+<script src="/wallet.js"></script>
 <script src="/merchant/merchant.js"></script>
 </body>
 </html>

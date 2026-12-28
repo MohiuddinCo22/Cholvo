@@ -112,6 +112,7 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
    <button data-t="orders">📦 Orders</button>
    <button data-t="requests">📝 Requests</button>
    <button data-t="merchants">🏪 Merchants</button>
+   <button data-t="wallets">💰 Merchant Wallets</button>
    <button data-t="resets">🔑 Password Resets</button>
    <button data-t="riders">🏍 Riders</button>
    <button data-t="riderCash">💵 Rider Cash</button>
@@ -137,6 +138,8 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
   <div id="reqV" hidden><div id="credBox" class="card cred" hidden></div>
    <div class="card"><div class="acts"><button id="lockNums">Lock existing numbers (run once)</button></div><p class="hint">One mobile number can register only once. Press this once after publishing the new rules, so numbers that registered earlier are also blocked from registering again.</p></div>
    <div id="rlist"></div></div>
+  <div id="walV" hidden><p class="hint" style="margin:0 0 10px">Balance = COD of delivered orders − delivery charge − COD charge − money the rider already gave the shop − payments. After you pay a merchant, record it here. The merchant sees it in the wallet at once.</p>
+   <div class="tools"><input id="walQ" placeholder="Search business or phone" aria-label="Search merchants"></div><div id="walList"></div></div>
   <div id="merchV" hidden><div id="mlist"></div></div>
   <div id="resV" hidden><p class="hint" style="margin:0 0 10px">A merchant who forgot the password asks here. Call or message the merchant to confirm it is really them, then press Approve. Website requests: press Give OTP and send the code only to the registered number. The merchant enters it on the website with a new password (24 hours, 5 tries). App requests need no OTP.</p><div id="resList"></div></div>
   <div id="rdV" hidden>
@@ -226,6 +229,7 @@ textarea{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radi
 <script src="env.js"></script>
 <script src="banner-view.js"></script>
 <script src="pricing.js"></script>
+<script src="wallet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -256,7 +260,7 @@ $('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';
 $('#out').onclick=()=>auth.signOut();
 
 // ===== Backup: download all collections as one JSON file (admin only) =====
-const BACKUP_COLS=['orders','tracking','merchants','merchantRequests','riders','private','banners','appBanners','notifications'];
+const BACKUP_COLS=['orders','tracking','merchants','merchantRequests','riders','merchantPayments','private','banners','appBanners','notifications'];
 function plain(v){
  if(v===null||v===undefined)return v;
  if(typeof v.toDate==='function')return {__timestamp:v.toDate().toISOString()};
@@ -275,7 +279,7 @@ $('#bk').onclick=async()=>{const b=$('#bk'),old=b.textContent;b.disabled=true;b.
  b.disabled=false;b.textContent=old};
 
 // ===== side menu =====
-const VIEWS={dashboard:['#dashV',()=>loadDash(),'Dashboard'],orders:['#ordersV',()=>loadOrders(),'Orders'],requests:['#reqV',()=>loadRequests(),'Requests'],merchants:['#merchV',()=>loadMerchants(),'Merchants'],resets:['#resV',()=>loadResets(),'Password Resets'],riders:['#rdV',()=>loadRiders(),'Riders'],riderCash:['#rcV',()=>loadRiderCash(),'Rider Cash'],charges:['#chV',()=>loadCharges(),'Charges'],notifications:['#ntV',()=>loadNotifs(),'Notifications'],banners:['#bnV',()=>loadBanners(),'Banners'],appBanners:['#abV',()=>loadAppBanners(),'App Banners']};
+const VIEWS={dashboard:['#dashV',()=>loadDash(),'Dashboard'],orders:['#ordersV',()=>loadOrders(),'Orders'],requests:['#reqV',()=>loadRequests(),'Requests'],merchants:['#merchV',()=>loadMerchants(),'Merchants'],wallets:['#walV',()=>loadWallets(),'Merchant Wallets'],resets:['#resV',()=>loadResets(),'Password Resets'],riders:['#rdV',()=>loadRiders(),'Riders'],riderCash:['#rcV',()=>loadRiderCash(),'Rider Cash'],charges:['#chV',()=>loadCharges(),'Charges'],notifications:['#ntV',()=>loadNotifs(),'Notifications'],banners:['#bnV',()=>loadBanners(),'Banners'],appBanners:['#abV',()=>loadAppBanners(),'App Banners']};
 function openSide(){$('#side').classList.add('open');$('#scrim').hidden=false}
 function closeSide(){$('#side').classList.remove('open');$('#scrim').hidden=true}
 $('#menuBtn').onclick=openSide;$('#scrim').onclick=closeSide;
@@ -434,6 +438,8 @@ const rpUpd=tn=>{const g=id=>{const el=document.getElementById(id+tn),v=el&&el.v
 // Website bookings carry the charge the merchant saw. Warn if a new booking's figure is not our own rate.
 const rateWarn=o=>{if(o.status!=='Order Received'||o.weight===undefined||o.deliveryCharge===undefined)return '';
  const c=CholvoCalc.charge(true,o.weight,o.service,o.delivery);
+ const f=+((Number(o.cod)||0)*CholvoCalc.RATES.codPercent/100).toFixed(2);
+ if(Math.abs((Number(o.codFee)||0)-f)>.01)return `<p class="hint" style="color:#B3261E"><b>Check the COD charge:</b> booked with ৳${esc(o.codFee)}, it should be ৳${esc(f)}. Cancel this order and ask the merchant to book again.</p>`;
  return c===o.deliveryCharge?'':`<p class="hint" style="color:#B3261E"><b>Check the delivery charge:</b> booked with ৳${esc(o.deliveryCharge)}, the current rate is ৳${esc(c)}.</p>`};
 function payBox(o){
   const parcel=o.type!=='food';
@@ -514,6 +520,41 @@ $('#mlist').onclick=async e=>{const b=e.target.closest('button[data-uid]');if(!b
  b.disabled=true;
  try{await db.doc('merchants/'+b.dataset.uid).update({blocked:b.dataset.b==='1'});toast('Merchant updated');loadMerchants()}
  catch(err){b.disabled=false;toast('Could not update merchant.')}};
+
+// ===== Merchant wallets (the balance itself is worked out in wallet.js, same as the merchant page) =====
+let wals=[];const tk=v=>'৳'+esc(Math.round(v*100)/100);
+async function loadWallets(){
+ $('#walList').innerHTML='<p class="msg">Loading…</p>';
+ try{const [mS,oS,pS]=await Promise.all([db.collection('merchants').get(),db.collection('orders').where('status','==','Delivered').get(),db.collection('merchantPayments').get()]);
+  const os=oS.docs.map(d=>d.data()).filter(o=>o.merchantUid),ps=pS.docs.map(d=>({id:d.id,...d.data()})),foods={};
+  if(os.some(o=>o.type==='food'))(await db.collection('foodOrders').get()).docs.forEach(d=>{const f=d.data();if(f.tn)foods[f.tn]=f});
+  const sec=p=>p.createdAt?p.createdAt.toDate().getTime():0;
+  wals=mS.docs.map(d=>{const pays=ps.filter(p=>p.merchantUid===d.id).sort((a,b)=>sec(b)-sec(a));return {id:d.id,...d.data(),pays,s:CholvoWallet.sum(os.filter(o=>o.merchantUid===d.id),foods,pays)}}).sort((a,b)=>b.s.balance-a.s.balance);
+  drawWallets()}
+ catch(err){$('#walList').innerHTML='<p class="msg">Could not load. Publish the latest Firestore rules first.</p>'}}
+function drawWallets(){
+ const q=$('#walQ').value.trim().toLowerCase(),list=wals.filter(m=>!q||((m.businessName||'')+' '+(m.phone||'')).toLowerCase().includes(q));
+ $('#walList').innerHTML=list.map(m=>{const s=m.s,b=s.balance;
+  return `<div class="card" data-wal="${esc(m.id)}"><div class="head"><span class="tn">${esc(m.businessName||m.phone)}</span><span class="stat ${b>0?'':'Delivered'}">${b>0?'You owe '+tk(b):b<0?'Merchant owes '+tk(-b):'Settled'}</span></div>
+  <small style="color:#6B7A94">${esc(m.phone)} · ${s.delivered} delivered · COD ${tk(s.cod)}${s.food?' · food '+tk(s.food):''} · delivery charge ${tk(s.del)} · COD charge ${tk(s.fee)} · rider paid shop ${tk(s.direct)} · paid ${tk(s.paid)} · received ${tk(s.received)}</small>
+  ${s.waiting?`<p class="hint" style="color:#B3261E"><b>${s.waiting} delivered without a delivery charge.</b> Not counted. Set the charge in Orders.</p>`:''}
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Record a payment${m.pays.length?' · history ('+m.pays.length+')':''}</summary>
+  <form data-wf style="display:grid;gap:8px;margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+   <select name="kind" aria-label="Direction"><option value="paid">I paid the merchant</option><option value="received"${b<0?' selected':''}>Merchant paid me</option></select>
+   <input name="amount" type="number" min="0.01" step="0.01" max="10000000" value="${b?Math.abs(b):''}" placeholder="Amount ৳" aria-label="Amount" required>
+   <select name="method" aria-label="Method">${Object.entries(CholvoWallet.METHODS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+   <input name="note" maxlength="120" placeholder="Note or transaction ID" aria-label="Note"><button class="btn">Save payment</button></form>
+  ${m.pays.map(p=>`<div style="display:flex;gap:10px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0;margin-top:8px"><small>${p.kind==='received'?'Merchant paid':'You paid'} <b>${tk(p.amount)}</b> · ${esc(CholvoWallet.METHODS[p.method]||p.method)}${p.note?' · '+esc(p.note):''} · ${esc(p.createdAt?p.createdAt.toDate().toLocaleString():'')}</small><span class="acts"><button type="button" data-wd="${esc(p.id)}">Delete</button></span></div>`).join('')}</details></div>`}).join('')||'<p class="msg">No merchants found.</p>'}
+$('#walQ').oninput=drawWallets;
+$('#walList').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,m=wals.find(x=>x.id===f.closest('[data-wal]').dataset.wal),v=n=>f.elements[n].value.trim(),amount=Number(v('amount')),b=f.querySelector('button');
+ if(!m||!(amount>0))return;
+ const over=v('kind')==='paid'&&amount>m.s.balance?'\n\nThis is more than the balance ('+m.s.balance+').':'';
+ if(!confirm((v('kind')==='paid'?'Record that you paid ':'Record that you received ')+'৳'+amount+(v('kind')==='paid'?' to ':' from ')+(m.businessName||m.phone)+'?'+over))return;
+ b.disabled=true;
+ try{await db.collection('merchantPayments').add({merchantUid:m.id,amount,kind:v('kind'),method:v('method'),note:v('note'),createdAt:TS});toast('Payment saved');loadWallets()}
+ catch(err){b.disabled=false;toast('Could not save the payment.')}});
+$('#walList').addEventListener('click',async e=>{const b=e.target.closest('button[data-wd]');if(!b||!confirm('Delete this payment entry? The balance will change back.'))return;b.disabled=true;
+ try{await db.doc('merchantPayments/'+b.dataset.wd).delete();toast('Deleted');loadWallets()}catch(err){b.disabled=false;toast('Could not delete.')}});
 
 // ===== Merchant password reset requests =====
 let resets=[];

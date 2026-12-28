@@ -210,21 +210,115 @@
     if (done) enter(done);
   };
 
-  // ---- my deliveries ----
+  // ---- dashboard, deliveries, wallet, reports: everything is worked out from this merchant's own documents ----
+  const W = window.CholvoWallet;
+  let orders = null, foods = {}, foodErr = false, pays = null, paysErr = false, pane = 'dash', filter = 'all', shown = 50, report = [];
+  const when = t => t && t.toDate ? t.toDate() : new Date(); // null for a moment while a new booking is being saved
+  const day = d => d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  const signed = v => (v < 0 ? '−' : '') + taka(Math.abs(v));
+  const GROUPS = { all: 'All', active: 'In progress', delivered: 'Delivered', cancelled: 'Cancelled' };
+
   function watchList() {
     if (stopList) stopList();
-    $('#list').innerHTML = '<p class="mp-empty">Loading…</p>';
-    stopList = db.collection('orders').where('merchantUid', '==', user.uid).orderBy('createdAt', 'desc').limit(30).onSnapshot(s => {
-      $('#list').innerHTML = s.docs.map(d => {
-        const o = d.data(), when = o.createdAt ? o.createdAt.toDate().toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-        const cls = o.status === 'Delivered' ? 'ok' : o.status === 'Cancelled' ? 'no' : '';
-        const money = [o.deliveryCharge !== undefined ? 'Delivery charge ' + taka(+o.deliveryCharge) : '', o.cod ? 'COD ' + taka(+o.cod) : ''].filter(Boolean).join(', ');
-        return `<article class="mp-item"><div><b>${esc(o.tn)}</b><span class="mp-st ${cls}">${esc(o.status)}</span></div>
-          <p>${esc(o.customerName || o.name || '')} ${esc(o.customerPhone || '')}</p><p>${esc(o.drop || o.address || '')}</p>
-          <div><small>${esc(when)}</small><small>${esc(money)}</small></div></article>`;
-      }).join('') || '<p class="mp-empty">No deliveries yet. Press “Book delivery” to send your first parcel.</p>';
-    }, () => { $('#list').innerHTML = '<p class="mp-empty">Could not load your deliveries. Refresh the page to try again.</p>'; });
+    orders = pays = null; foods = {}; foodErr = paysErr = false; pane = 'dash'; filter = 'all'; shown = 50; $('#lq').value = '';
+    const mine = c => db.collection(c).where('merchantUid', '==', user.uid);
+    let live = true;
+    $('#homeMsg').textContent = 'Loading…'; draw();
+    const a = mine('orders').orderBy('createdAt', 'desc').onSnapshot(async s => {
+      const list = s.docs.map(d => d.data()).sort((x, y) => when(y.createdAt) - when(x.createdAt));
+      if (list.some(o => o.type === 'food' && !foods[o.tn])) {
+        try { const f = {}; (await mine('foodOrders').get()).docs.forEach(d => { const o = d.data(); if (o.tn) f[o.tn] = o; }); foods = f; foodErr = false; }
+        catch (_) { foodErr = true; }
+      }
+      if (live) { orders = list; draw(); }
+    }, () => { if (!live) return; orders = null; draw(); $('#homeMsg').textContent = 'Could not load your deliveries. Refresh the page to try again.'; });
+    const b = mine('merchantPayments').onSnapshot(s => { pays = s.docs.map(d => d.data()).sort((x, y) => when(y.createdAt) - when(x.createdAt)); paysErr = false; draw(); }, () => { pays = null; paysErr = true; draw(); });
+    stopList = () => { live = false; a(); b(); };
   }
+
+  const card = o => {
+    const c = { delivered: 'ok', cancelled: 'no' }[W.group(o)] || '', d = when(o.createdAt);
+    const money = [o.deliveryCharge !== undefined ? 'Delivery charge ' + taka(+o.deliveryCharge) : '', o.cod ? 'COD ' + taka(+o.cod) : ''].filter(Boolean).join(', ');
+    return `<article class="mp-item"><div><b>${esc(o.tn)}</b><span class="mp-st ${c}">${esc(o.status)}</span></div>
+      <p>${esc(o.customerName || o.name || '')} ${esc(o.customerPhone || '')}</p><p>${esc(o.drop || o.address || '')}</p>${o.riderName ? `<p>Rider: ${esc(o.riderName)} ${esc(o.riderPhone || '')}</p>` : ''}
+      <div><small>${esc(d.toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}</small><small>${esc(money)}</small></div></article>`;
+  };
+  const tiles = a => a.map(([l, v, s]) => `<div><span>${esc(l)}</span><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`).join('');
+
+  function draw() {
+    $$('.mp-nav [data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === pane ? 'page' : 'false'));
+    $$('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== pane; });
+    $('#homeMsg').hidden = !!orders; $('#homeBody').hidden = !orders;
+    if (!orders) return;
+    const s = W.sum(orders, foods, pays), now = new Date();
+    // never show a balance worked out from half of the data
+    const known = pays && !foodErr, lbl = !known ? 'Wallet balance' : s.balance < 0 ? 'You owe CHOLVO' : 'Wallet balance';
+    const bal = known ? taka(Math.abs(s.balance)) : paysErr || foodErr ? 'Not available' : '…';
+    const drawers = {
+      dash() {
+        $('#dBalLbl').textContent = lbl; $('#dBal').textContent = bal;
+        $('#dComing').textContent = s.coming > 0 ? `${taka(s.coming)} more when deliveries in progress are completed` : '';
+        const mo = orders.filter(o => { const d = when(o.createdAt); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+        const m = g => mo.filter(o => g === 'all' || W.group(o) === g).length + ' booked this month';
+        $('#dTiles').innerHTML = tiles([['Delivered', s.delivered, m('delivered')], ['In progress', s.active, m('active')], ['Cancelled', s.cancelled, m('cancelled')], ['Total bookings', s.total, m('all')]]);
+        $('#dList').innerHTML = orders.slice(0, 5).map(card).join('') || '<p class="mp-empty">No deliveries yet. Press “Book delivery” to send your first parcel.</p>';
+      },
+      list() {
+        const q = $('#lq').value.trim().toLowerCase();
+        $('#lChips').innerHTML = Object.keys(GROUPS).map(g => `<button type="button" data-f="${g}" aria-pressed="${g === filter}">${GROUPS[g]} ${g === 'all' ? s.total : s[g]}</button>`).join('');
+        const l = orders.filter(o => (filter === 'all' || W.group(o) === filter) && (!q || [o.tn, o.customerName, o.customerPhone].join(' ').toLowerCase().includes(q)));
+        $('#list').innerHTML = l.slice(0, shown).map(card).join('') || `<p class="mp-empty">${orders.length ? 'Nothing matches.' : 'No deliveries yet.'}</p>`;
+        $('#lMore').hidden = l.length <= shown;
+      },
+      wallet() {
+        $('#wLbl').textContent = lbl; $('#wBal').textContent = bal;
+        const rows = [['COD collected', s.cod, 1], ['Food order earnings', s.food, 0], ['Delivery charges', -s.del, 1], ['COD charges', -s.fee, 1], ['Paid to you by the rider', -s.direct, 0], ['Paid to you by CHOLVO', -s.paid, 1], ['You paid CHOLVO', s.received, 0]];
+        $('#wRows').innerHTML = known ? rows.filter(r => r[1] || r[2]).map(r => `<div><dt>${r[0]}</dt><dd>${signed(r[1])}</dd></div>`).join('') : '';
+        $('#wWait').textContent = !known ? (paysErr || foodErr ? 'Could not load your wallet. Refresh the page to try again.' : '')
+          : s.waiting ? `${s.waiting} delivered ${s.waiting === 1 ? 'order is' : 'orders are'} not counted yet, because CHOLVO has not set the charge.` : 'Counts delivered orders only.';
+        $('#wPays').innerHTML = !pays ? '' : pays.map(p => `<div class="mp-pay"><div><b>${p.kind === 'received' ? 'You paid CHOLVO' : 'CHOLVO paid you'}</b><small>${esc(day(when(p.createdAt)))}, ${esc(W.METHODS[p.method] || p.method)}${p.note ? ', ' + esc(p.note) : ''}</small></div><b>${taka(+p.amount)}</b></div>`).join('') || '<p class="hint">No payments yet.</p>';
+      },
+      report() {
+        const r = $('#rRange').value, y = now.getFullYear(), mth = now.getMonth(), d0 = now.getDate(), at = v => { const [a, b, c] = v.split('-').map(Number); return new Date(a, b - 1, c); };
+        $$('[data-custom]').forEach(e => { e.hidden = r !== 'custom'; });
+        let from = null, to = null; // to = first moment after the period
+        if (r === 'today') from = new Date(y, mth, d0);
+        if (r === '7') from = new Date(y, mth, d0 - 6);
+        if (r === 'month') from = new Date(y, mth, 1);
+        if (r === 'last') { from = new Date(y, mth - 1, 1); to = new Date(y, mth, 1); }
+        if (r === 'custom') { if ($('#rFrom').value) from = at($('#rFrom').value); if ($('#rTo').value) { to = at($('#rTo').value); to.setDate(to.getDate() + 1); } }
+        const l = orders.filter(o => { const d = when(o.createdAt); return (!from || d >= from) && (!to || d < to); }), t = W.sum(l, foods, []);
+        const food = l.some(o => o.type === 'food'), direct = l.some(o => o.merchantPay);
+        const cols = [['Date', 0], ['Tracking no.', 0], ['Customer', 0], ['Status', 0], ['COD', 1], ['Delivery charge', 1], ['COD charge', 1], ...(food ? [['Food earnings', 1]] : []), ...(direct ? [['Paid by rider', 1]] : []), ['You receive', 1]];
+        const rows = l.map(o => {
+          const x = W.line(o, foods), done = o.status === 'Delivered';
+          return [day(when(o.createdAt)), o.tn, `${o.customerName || o.name || ''} ${o.customerPhone || ''}`.trim(), o.status, x.cod, x.isFood || o.deliveryCharge === undefined ? '' : x.del, x.isFood ? '' : x.fee,
+            ...(food ? [x.isFood && x.ok ? x.food : ''] : []), ...(direct ? [x.direct || ''] : []), !done ? '' : !x.ok || (x.isFood && foodErr) ? 'Not set yet' : x.net];
+        });
+        const foot = ['Delivered total', '', '', t.delivered, t.cod, t.del, t.fee, ...(food ? [t.food] : []), ...(direct ? [t.direct] : []), t.net];
+        report = [cols.map(c => c[0]), ...rows, foot];
+        const cell = (v, i) => `<td${cols[i][1] ? ' class="num"' : ''}>${typeof v === 'number' && cols[i][1] ? signed(v) : esc(v)}</td>`;
+        $('#rTiles').innerHTML = tiles([['Bookings', t.total], ['Delivered', t.delivered, t.rate === null ? '' : t.rate + '% of finished orders'], ['In progress', t.active], ['Cancelled', t.cancelled], ['COD collected', taka(t.cod)], ['Charges', taka(t.del + t.fee)], ['You receive', signed(t.net)]]);
+        $('#rHead').innerHTML = '<tr>' + cols.map(c => `<th scope="col"${c[1] ? ' class="num"' : ''}>${c[0]}</th>`).join('') + '</tr>';
+        $('#rBody').innerHTML = rows.map(x => '<tr>' + x.map(cell).join('') + '</tr>').join('') || `<tr><td colspan="${cols.length}">No bookings in this period.</td></tr>`;
+        $('#rFoot').innerHTML = rows.length ? '<tr>' + foot.map(cell).join('') + '</tr>' : ''; $('#rCsv').disabled = !rows.length;
+      },
+    };
+    drawers[pane]();
+  }
+  $$('[data-go]').forEach(b => { b.onclick = () => { pane = b.dataset.go; shown = 50; show('#vHome'); draw(); }; });
+  $('#lq').oninput = () => { shown = 50; draw(); };
+  $('#lChips').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; shown = 50; draw(); $(`#lChips [data-f=${filter}]`).focus(); } };
+  $('#lMore').onclick = () => { shown += 50; draw(); };
+  ['#rRange', '#rFrom', '#rTo'].forEach(i => { $(i).onchange = draw; });
+  $('#rCsv').onclick = () => {
+    // text that starts like a formula gets a ' so Excel shows it instead of running it
+    const q = v => typeof v === 'number' ? v : '"' + String(v).replace(/^([=+\-@\t\r])/, "'$1").replace(/"/g, '""') + '"';
+    const a = document.createElement('a'), u = new Date();
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + report.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }));
+    a.download = `cholvo-report-${u.getFullYear()}-${String(u.getMonth() + 1).padStart(2, '0')}-${String(u.getDate()).padStart(2, '0')}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
 
   // ---- booking ----
   const form = $('#bookForm'), radio = n => form.querySelector(`input[name=${n}]:checked`).value;
@@ -235,7 +329,6 @@
   }
   function openBook() { wantBook = false; $('#bookErr').textContent = ''; update(); show('#vBook'); }
   $$('[data-book]').forEach(b => { b.onclick = openBook; });
-  $$('[data-home]').forEach(b => { b.onclick = () => show('#vHome'); });
 
   // Always the website rates (pricing.js). true = inside one city, the only route for now.
   function quote() {
