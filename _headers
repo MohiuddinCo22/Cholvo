@@ -21,3 +21,9 @@
   X-Robots-Tag: noindex
 /rider-download/*
   X-Robots-Tag: noindex
+
+# Always ask the server whether these files changed, so an update shows at once
+/*.js
+  Cache-Control: no-cache
+/*.css
+  Cache-Control: no-cache

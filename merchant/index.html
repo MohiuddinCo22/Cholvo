@@ -10,8 +10,14 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/cholvo.css">
-<link rel="stylesheet" href="/merchant/merchant.css">
+<link rel="stylesheet" href="/cholvo.css?v=20261228b">
+<link rel="stylesheet" href="/merchant/merchant.css?v=20261228b">
+<!-- ?v=... on our own files: change it whenever one of them changes, so no browser mixes an old copy with this page -->
+<style>.mp-perr{background:#FDE7E5;color:#8E231B;font-weight:600;padding:14px 20px;text-align:center;overflow-wrap:anywhere}</style>
+<script>
+// If something breaks, say so on the page instead of leaving it empty.
+addEventListener('error',function(e){var b=document.getElementById('pageErr');if(!b||!e.message)return;b.hidden=false;b.textContent='This page has a problem. Refresh it, or send this to CHOLVO: '+e.message+' ('+String(e.filename).split('/').pop()+':'+e.lineno+')'});
+</script>
 </head>
 <body class="mp">
 <header><div class="wrap bar">
@@ -19,6 +25,7 @@
  <div class="mp-user" id="userBar" hidden><b id="userName"></b><button type="button" class="mp-link" id="logout">Log out</button></div>
 </div></header>
 
+<p id="pageErr" class="mp-perr" role="alert" hidden></p>
 <main class="wrap" id="main">
  <aside id="side" hidden><nav class="mp-nav" aria-label="Merchant">
   <button type="button" data-go="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span>Dashboard</span></button>
@@ -174,12 +181,12 @@
  </section>
 </main>
 
-<script src="/env.js"></script>
+<script src="/env.js?v=20261228b"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="/pricing.js"></script>
-<script src="/wallet.js"></script>
-<script src="/merchant/merchant.js"></script>
+<script src="/pricing.js?v=20261228b"></script>
+<script src="/wallet.js?v=20261228b"></script>
+<script src="/merchant/merchant.js?v=20261228b"></script>
 </body>
 </html>

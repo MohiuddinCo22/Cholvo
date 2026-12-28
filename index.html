@@ -335,6 +335,6 @@ $('#trackForm').onsubmit=async e=>{e.preventDefault();const t=$('#tn').value.tri
  if(!LIVE){o.textContent='Live tracking works once Firebase is connected. Type CHV-DEMO to preview.';return}
  try{const r=await db.doc('tracking/'+t).get();r.exists?renderTrack(t,r.data().status,r.data().status==='Cancelled'?(r.data().times||{}):{}):o.textContent='No parcel found with this tracking number.'}catch(err){o.textContent='Could not load tracking. Try again.'}};
 </script>
-<script src="journey3d.js" defer></script><script src="animations.js" defer></script><script src="pricing.js" defer></script><script src="calculator.js" defer></script><script src="coverage-geo.js" defer></script><script src="coverage.js" defer></script>
+<script src="journey3d.js" defer></script><script src="animations.js" defer></script><script src="pricing.js?v=20261228b" defer></script><script src="calculator.js?v=20261228b" defer></script><script src="coverage-geo.js" defer></script><script src="coverage.js" defer></script>
 </body>
 </html>
